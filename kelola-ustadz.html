@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3F35">
+<title>Kelola Ustadz</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+</head>
+<body>
+<header class="hero" data-sky><div class="hero-in"><div class="eyebrow">Admin</div><h1>Akun Ustadz</h1><div class="hero-sub" id="hero-sub">Kelola akun Ustadz/Ustadzah</div></div></header>
+<main class="wrap">
+  <p class="pesan" id="pesan"></p>
+  <details class="card"><summary>Tambah akun baru</summary>
+    <form id="form-tambah" class="stack">
+      <label>Nama<input type="text" id="nama" required></label>
+      <label>Username<input type="text" id="username" required></label>
+      <label>Password<input type="password" id="password" required></label>
+      <label>Level<select id="level"><option value="Ustadz">Ustadz</option><option value="Admin">Admin</option></select></label>
+      <button type="submit" class="btn">Tambah Akun</button>
+    </form>
+  </details>
+  <div class="card tight" id="tabel-ustadz"></div>
+</main>
+<nav class="nav" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+
+        const sesi = requireRole('Admin');
+        renderNav('pengaturan.html');
+
+        function tampilPesan(teks, jenis) {
+            const el = document.getElementById('pesan');
+            el.textContent = teks;
+            el.className = 'pesan ' + jenis;
+            el.style.display = 'block';
+        }
+
+        async function muatDaftarUstadz() {
+            const { data } = await supabaseClient.from('ustadz').select('id, nama, username, level').order('nama');
+            const daftar = document.getElementById('tabel-ustadz');
+            daftar.innerHTML = (data || []).map(u => `<div class="lrow"><div class="av">${esc(inisial(u.nama))}</div><div><b>${esc(u.nama)}</b><small>${esc(u.username)}</small></div><span class="chip ${u.level === 'Admin' ? 'gd' : ''}">${esc(u.level)}</span><a class="hapus" onclick="nonaktifkan(${Number(u.id)})">Nonaktifkan</a></div>`).join('') || '<div class="empty">Belum ada akun.</div>';
+        }
+
+        async function nonaktifkan(id) {
+            if (id === sesi.id) { tampilPesan('Tidak bisa menonaktifkan akun sendiri.', 'gagal'); return; }
+            if (!confirm('Yakin nonaktifkan akun ini?')) return;
+            await supabaseClient.from('ustadz').delete().eq('id', id);
+            tampilPesan('Akun berhasil dinonaktifkan.', 'sukses');
+            muatDaftarUstadz();
+        }
+
+        document.getElementById('form-tambah').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const nama = document.getElementById('nama').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const level = document.getElementById('level').value;
+
+            const { data: cek } = await supabaseClient.from('ustadz').select('id').eq('username', username);
+            if (cek && cek.length > 0) {
+                tampilPesan('Username sudah dipakai, pilih username lain.', 'gagal');
+                return;
+            }
+
+            const hash = await hashPassword(password);
+            const { error } = await supabaseClient.from('ustadz').insert({ nama, username, password: hash, level });
+
+            if (!error) {
+                tampilPesan(`Akun ${level} baru untuk ${nama} berhasil dibuat.`, 'sukses');
+                this.reset();
+                muatDaftarUstadz();
+            } else {
+                tampilPesan('Gagal membuat akun.', 'gagal');
+            }
+        });
+
+        muatDaftarUstadz();
+    </script>
+</body>
+</html>

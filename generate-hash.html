@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Hash (Sekali Pakai)</title>
+    <link rel="stylesheet" href="css_frontend.css">
+</head>
+<body>
+    <h3>Generate Hash Password Admin</h3>
+    <p>Hapus halaman ini setelah selesai dipakai.</p>
+    <input type="text" id="pw" placeholder="Ketik password Admin di sini">
+    <button onclick="prosesHash()">Generate</button>
+    <p id="hasil"></p>
+    <p id="sql"></p>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+    <script>
+        async function prosesHash() {
+            const pw = document.getElementById('pw').value;
+            const hash = await dcodeIO.bcrypt.hash(pw, 10);
+            document.getElementById('hasil').textContent = "Hash: " + hash;
+            document.getElementById('sql').textContent =
+                "Jalankan di Supabase SQL Editor:\n\nUPDATE ustadz SET password = '" + hash + "' WHERE username = 'admin';";
+        }
+    </script>
+</body>
+</html>

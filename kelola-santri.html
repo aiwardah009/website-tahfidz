@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3F35">
+<title>Kelola Santri</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+</head>
+<body>
+<header class="hero" data-sky><div class="hero-in"><div class="eyebrow">Admin</div><h1>Laporan Data Santri</h1><div class="hero-sub" id="hero-sub"></div></div></header>
+<main class="wrap">
+  <p class="pesan" id="pesan"></p>
+  <div class="chips no-print" id="saring"><button type="button" class="chip on" data-f="Semua">Semua</button><button type="button" class="chip" data-f="Sore">Sore</button><button type="button" class="chip" data-f="Malam">Malam</button><button type="button" class="chip" data-f="Aktif">Aktif</button></div>
+  <section class="trio">
+    <div class="card kpi"><div class="ico" data-ic="users"></div><strong id="k-total">—</strong><span class="l">Total</span></div>
+    <div class="card kpi"><div class="ico" data-ic="plus"></div><strong id="k-aktif">—</strong><span class="l">Aktif</span></div>
+    <div class="card kpi"><div class="ico gd" data-ic="sync"></div><strong id="k-non">—</strong><span class="l">Nonaktif</span></div>
+  </section>
+  <div class="card tight" id="tabel-santri"></div>
+  <div class="small muted">Kolom ekspor: kode, nama, kelompok, kelas, status.</div>
+  <div class="btn-row no-print"><button type="button" class="btn sm" onclick="window.print()"><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="unduhCSV()">Ekspor CSV</button></div>
+  <details class="card no-print"><summary>Tambah santri baru</summary>
+    <form id="form-tambah" class="stack">
+      <label>Nama<input type="text" id="nama" required></label>
+      <div class="row2"><label>Kelompok<select id="kelompok"><option value="Sore">Sore</option><option value="Malam">Malam</option></select></label><label>Kelas<input type="text" id="kelas"></label></div>
+      <input type="hidden" id="halaqoh">
+      <label>Buat akun login? (opsional)<select id="buat_akun" onchange="document.getElementById('bagian-akun').style.display = this.value === 'ya' ? 'block' : 'none'"><option value="tidak">Tidak</option><option value="ya">Ya</option></select></label>
+      <div id="bagian-akun" style="display:none"><div class="stack"><label>Username<input type="text" id="username"></label><label>Password awal<input type="password" id="password"></label></div></div>
+      <button type="submit" class="btn">Tambah Santri</button>
+    </form>
+  </details>
+  <details class="card no-print"><summary>Reset password santri</summary>
+    <form id="form-reset" class="stack">
+      <label>Kode santri (contoh: SAN-0001)<input type="text" id="kode_reset" required></label>
+      <label>Password baru<input type="password" id="password_baru" required></label>
+      <button type="submit" class="btn">Reset Password</button>
+    </form>
+  </details>
+</main>
+<nav class="nav" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pengaturan.js"></script>
+<script src="js/realtime.js"></script>
+<script>
+
+        requireRole('Admin');
+        renderNav('kelola-santri.html');
+
+        function tampilPesan(teks, jenis) {
+            const el = document.getElementById('pesan');
+            el.textContent = teks; el.className = 'pesan ' + jenis; el.style.display = 'block';
+        }
+
+        let DATA = [], saring = 'Semua', TANDA = {};
+        async function muatDaftarSantri() {
+            const { data } = await supabaseClient.from('santri').select('kode, nama, kelompok, kelas, halaqoh, status').order('nama');
+            DATA = data || [];
+            tampilDaftar();
+        }
+        function tampilDaftar() {
+            const aktif = DATA.filter(s => s.status === 'Aktif').length;
+            document.getElementById('hero-sub').textContent = aktif + ' santri aktif';
+            document.getElementById('k-total').textContent = DATA.length;
+            document.getElementById('k-aktif').textContent = aktif;
+            document.getElementById('k-non').textContent = DATA.length - aktif;
+            const lihat = DATA.filter(s => saring === 'Semua' || (saring === 'Aktif' ? s.status === 'Aktif' : s.kelompok === saring));
+            document.querySelectorAll('#saring .chip').forEach(c => c.classList.toggle('on', c.dataset.f === saring));
+            document.getElementById('tabel-santri').innerHTML = lihat.map(s => `<div class="lrow"><div class="av ${TANDA[s.kode] && TANDA[s.kode].level === 'merah' ? 'rs' : ''}">${esc(inisial(s.nama))}</div><div><b>${esc(s.nama)}</b><small>${esc(s.kode)} · ${esc(s.kelompok)} · Kelas ${esc(s.kelas || '-')}${TANDA[s.kode] ? '<br>' + esc(teksTanda(TANDA[s.kode])) : ''}</small></div>${TANDA[s.kode] ? '<span class="chip ' + (TANDA[s.kode].level === 'merah' ? 'rs' : 'gd') + '">' + (TANDA[s.kode].level === 'merah' ? 'Merah' : 'Peringatan') + '</span>' : '<span class="chip ' + (s.status === 'Aktif' ? '' : 'gd') + '">' + esc(s.status) + '</span>'}</div>`).join('') || '<div class="empty">Tidak ada santri.</div>';
+        }
+        document.getElementById('saring').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { saring = c.dataset.f; tampilDaftar(); } });
+        function unduhCSV() {
+            const baris = [['Kode', 'Nama', 'Kelompok', 'Kelas', 'Status']].concat(DATA.map(s => [s.kode, s.nama, s.kelompok, s.kelas || '', s.status]));
+            const csv = baris.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'data-santri.csv'; a.click();
+        }
+
+        document.getElementById('form-tambah').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const payload = {
+                nama: document.getElementById('nama').value.trim(),
+                kelompok: document.getElementById('kelompok').value,
+                kelas: document.getElementById('kelas').value.trim(),
+                halaqoh: document.getElementById('halaqoh').value.trim(),
+                status: 'Aktif'
+            };
+
+            if (document.getElementById('buat_akun').value === 'ya') {
+                payload.username = document.getElementById('username').value.trim();
+                payload.password = await hashPassword(document.getElementById('password').value);
+            }
+
+            const { error } = await supabaseClient.from('santri').insert(payload);
+            if (!error) {
+                tampilPesan(`Santri ${payload.nama} berhasil ditambahkan.`, 'sukses');
+                this.reset();
+                document.getElementById('bagian-akun').style.display = 'none';
+                muatDaftarSantri();
+            } else {
+                tampilPesan('Gagal menambahkan santri: ' + error.message, 'gagal');
+            }
+        });
+
+        document.getElementById('form-reset').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const kode = document.getElementById('kode_reset').value.trim();
+            const passBaru = document.getElementById('password_baru').value;
+            const hash = await hashPassword(passBaru);
+
+            const { error } = await supabaseClient.from('santri').update({ password: hash }).eq('kode', kode);
+            if (!error) {
+                tampilPesan(`Password santri ${kode} berhasil direset.`, 'sukses');
+                this.reset();
+            } else {
+                tampilPesan('Gagal reset password. Pastikan kode santri benar.', 'gagal');
+            }
+        });
+
+        muatDaftarSantri();
+        muatTanda().then(t => { TANDA = petaTanda(t.daftar); tampilDaftar(); }).catch(() => {});
+    </script>
+</body>
+</html>

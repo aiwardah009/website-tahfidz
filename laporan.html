@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3F35">
+<title>Laporan</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+</head>
+<body>
+<header class="hero" data-sky>
+  <div class="hero-in">
+    <div class="eyebrow" id="peran">Laporan</div>
+    <h1>Laporan</h1>
+    <div class="hero-sub" id="ringkasan"></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="chips no-print" id="kel"><button type="button" class="chip on" data-k="">Semua</button><button type="button" class="chip" data-k="Sore">Sore</button><button type="button" class="chip" data-k="Malam">Malam</button></div>
+  <section class="card no-print"><div class="row2" style="align-items:end"><label>Dari<input type="date" id="dari"></label><label>Sampai<input type="date" id="sampai"></label></div>
+    <button type="button" class="btn sm" style="margin-top:12px" onclick="muatLaporan()">Terapkan</button></section>
+  <section class="trio">
+    <div class="card kpi"><div class="ico" data-ic="chart"></div><strong id="r-total">—</strong><span class="l">Total setoran</span></div>
+    <div class="card kpi"><div class="ico" data-ic="ok"></div><strong id="r-lulus">—</strong><span class="l">Lulus (L)</span></div>
+    <div class="card kpi"><div class="ico gd" data-ic="sync"></div><strong id="r-ulang">—</strong><span class="l">Ulang (U)</span></div>
+  </section>
+  <section class="card"><div class="title">Ringkasan per santri</div>
+    <div style="margin-top:8px"><div class="g4 h"><span>Santri</span><span>Ziyadah</span><span>Murajaah</span><span>Ujian</span></div><div id="tabel-ringkasan"></div></div></section>
+  <section class="card tight" style="padding:14px 16px"><div class="title">Hasil ujian</div><div id="hasil-ujian" style="margin-top:4px"></div></section>
+  <div id="aksi-ekspor" class="no-print" style="display:none"><div class="btn-row"><button type="button" class="btn sm" onclick="window.print()"><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="unduhCSV()">Ekspor CSV</button></div></div>
+</main>
+<nav class="nav" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+const sesi = requireRole(['Admin', 'Ustadz']);
+renderNav('laporan.html');
+document.getElementById('peran').textContent = sesi.role;
+if (sesi.role === 'Admin') document.getElementById('aksi-ekspor').style.display = 'block';
+const hariIni = new Date(), awalBulan = new Date(hariIni.getFullYear(), hariIni.getMonth(), 1);
+document.getElementById('dari').value = awalBulan.toISOString().split('T')[0];
+document.getElementById('sampai').value = hariIni.toISOString().split('T')[0];
+const UJIAN = { 'Tasmi': "Tasmi'", 'Sambung Ayat': 'Sambung Ayat', 'Tebak Ayat': 'Tebak Ayat', 'Ujian Setengah Juz': 'Ujian ½ Juz' };
+let BARIS = [], kelompokAktif = '';
+document.getElementById('kel').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; kelompokAktif = c.dataset.k; document.querySelectorAll('#kel .chip').forEach(x => x.classList.toggle('on', x === c)); muatLaporan(); });
+async function muatLaporan() {
+    const dari = document.getElementById('dari').value, sampai = document.getElementById('sampai').value;
+    const [{ data: setoranData }, { data: semuaSantri }] = await Promise.all([
+        supabaseClient.from('setoran').select('jenis,predikat,id_santri,tanggal').gte('tanggal', dari).lte('tanggal', sampai),
+        supabaseClient.from('santri').select('id,nama,kode,kelompok')
+    ]);
+    let data = setoranData || [];
+    if (kelompokAktif) { const ids = new Set((semuaSantri || []).filter(s => s.kelompok === kelompokAktif).map(s => s.id)); data = data.filter(s => ids.has(s.id_santri)); }
+    const lulus = data.filter(s => s.predikat === 'Lulus').length;
+    document.getElementById('ringkasan').textContent = dari + ' s/d ' + sampai + ' · ' + data.length + ' entri';
+    document.getElementById('r-total').textContent = data.length;
+    document.getElementById('r-lulus').textContent = lulus;
+    document.getElementById('r-ulang').textContent = data.length - lulus;
+
+    const map = {}; (semuaSantri || []).forEach(s => map[s.id] = { nama: s.nama, kode: s.kode, z: 0, m: 0, u: 0 });
+    data.forEach(s => { const o = map[s.id_santri]; if (!o) return; if (s.jenis === 'Ziyadah') o.z++; else if (s.jenis === 'Murajaah') o.m++; else o.u++; });
+    BARIS = Object.values(map).filter(o => o.z + o.m + o.u > 0).sort((a, b) => a.nama.localeCompare(b.nama));
+    document.getElementById('tabel-ringkasan').innerHTML = BARIS.map(o => '<div class="g4"><b>' + esc(o.nama) + '</b><span>' + o.z + '</span><span>' + o.m + '</span><span>' + o.u + '</span></div>').join('') || '<div class="empty">Belum ada data pada periode ini.</div>';
+
+    const ujian = data.filter(s => UJIAN[s.jenis]).sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 8);
+    document.getElementById('hasil-ujian').innerHTML = ujian.map(s => {
+        const o = map[s.id_santri] || { nama: '-' };
+        return '<div class="lrow"><div><b>' + UJIAN[s.jenis] + ' · ' + esc(o.nama) + '</b><small>' + esc(s.tanggal) + '</small></div><span class="chip ' + (s.predikat === 'Lulus' ? '' : 'rs') + '" style="margin-left:auto">' + (s.predikat === 'Lulus' ? 'L' : 'U') + '</span></div>';
+    }).join('') || '<div class="empty">Belum ada hasil ujian.</div>';
+}
+function unduhCSV() {
+    const baris = [['Kode', 'Nama', 'Ziyadah', 'Murajaah', 'Ujian']].concat(BARIS.map(o => [o.kode, o.nama, o.z, o.m, o.u]));
+    const csv = baris.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'laporan-setoran.csv'; a.click();
+}
+muatLaporan();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

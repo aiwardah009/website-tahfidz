@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3F35">
+<title>Jadwal Kegiatan</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+</head>
+<body>
+<header class="hero" data-sky><div class="hero-in"><div class="eyebrow">Kegiatan</div><h1>Jadwal</h1><div class="hero-sub" id="hero-sub"></div></div></header>
+<main class="wrap">
+  <form id="form-tambah" class="card" style="display:none">
+    <div class="title" style="margin-bottom:12px">Tambah jadwal</div>
+    <div class="stack">
+      <label>Nama kegiatan<input type="text" id="nama_kegiatan" required></label>
+      <label>Kelompok<select id="kelompok"><option value="">Semua kelompok</option><option value="Sore">Sore</option><option value="Malam">Malam</option></select></label>
+      <input type="hidden" id="halaqoh">
+      <label>Keterangan<input type="text" id="keterangan" placeholder="Misal: Senin-Rabu-Jumat jam 15.30"></label>
+      <button type="submit" class="btn">Tambah Jadwal</button>
+    </div>
+  </form>
+  <div id="daftar-jadwal" class="stack"></div>
+  <a class="btn sec sm no-print" id="link-kembali" href="#">Kembali ke Beranda</a>
+</main>
+<nav class="nav" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pengaturan.js"></script>
+<script src="js/realtime.js"></script>
+<script>
+
+        const sesi = requireRole(['Admin', 'Ustadz', 'Santri']);
+        document.getElementById('link-kembali').href = 'dashboard-' + sesi.role.toLowerCase() + '.html';
+        if (sesi.role === 'Admin') document.getElementById('form-tambah').style.display = 'block';
+        renderNav('jadwal.html');
+        if (sesi.role === 'Santri') localStorage.setItem('jadwal_dilihat', String(Date.now()));
+
+        async function muatJadwal() {
+            const { data } = await supabaseClient.from('jadwal').select('*').order('id');
+            const el = document.getElementById('daftar-jadwal');
+            el.innerHTML = (data || []).map(j => `
+                <div class="card" style="padding:14px 16px;display:flex;gap:12px;align-items:center"><div class="av" style="border-radius:14px">${ic('cal', 20)}</div><div style="flex:1;min-width:0"><b>${esc(j.nama_kegiatan)}</b><div class="small muted" style="margin-top:2px">${esc(j.kelompok || 'Semua kelompok')}</div><div style="margin-top:4px">${esc(j.keterangan || '')}</div></div></div>
+            `).join('') || '<div class="empty card">Belum ada jadwal.</div>';
+        }
+
+        const form = document.getElementById('form-tambah');
+        if (form) {
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const baris = {
+                    nama_kegiatan: document.getElementById('nama_kegiatan').value.trim(),
+                    kelompok: document.getElementById('kelompok').value || null,
+                    halaqoh: document.getElementById('halaqoh').value.trim() || null,
+                    keterangan: document.getElementById('keterangan').value.trim()
+                };
+                const hasil = await supabaseClient.from('jadwal').insert({ ...baris, id_pembuat: sesi.id });
+                if (hasil.error) await supabaseClient.from('jadwal').insert(baris); // kolom id_pembuat belum ada (migrasi belum dijalankan)
+                this.reset();
+                muatJadwal();
+            });
+        }
+
+        muatJadwal();
+        pantauPerubahan('jadwal', muatJadwal, 60000);
+    </script>
+</body>
+</html>

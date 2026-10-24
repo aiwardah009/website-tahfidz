@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3F35">
+<title>Input Setoran/Ujian</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+<style>#badge-draft{display:none!important}#field-ayat{display:contents}#posisi-terakhir{background:var(--gdl);color:var(--gdt);border-radius:14px;padding:11px 14px;font-size:12px;line-height:1.7}#posisi-terakhir strong{font-weight:800}.cari{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-radius:16px;background:#fff;box-shadow:0 0 0 2px var(--p),var(--sh)}.cari input{border:0;background:transparent;margin:0;height:100%;padding:0;box-shadow:none!important;font-size:15px;font-weight:700}.cari svg{color:var(--p);flex:none}.sug{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;font-family:inherit;color:inherit}.sug:last-child{border-bottom:0}.sug b{font-weight:700;display:block}.sug small{font-size:12px;color:var(--mut)}.sug mark{background:var(--gdl);color:var(--gdt);border-radius:4px;padding:0 2px}.jt{background:#fff;border:0;border-radius:16px;padding:12px;box-shadow:var(--sh);text-align:left;cursor:pointer;font-family:inherit;color:var(--ink)}.jt .k{width:30px;height:30px;border-radius:10px;background:var(--pl);color:var(--p);display:flex;align-items:center;justify-content:center;font-weight:800}.jt b{display:block;margin-top:8px;font-size:13px}.jt small{font-size:11px;color:var(--mut)}.jt.on{box-shadow:0 0 0 2px var(--p),var(--sh)}.jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <div class="eyebrow" id="hero-eb">Setoran baru</div>
+    <h1 id="hero-judul">Catat Setoran</h1>
+    <div class="hero-sub" id="hero-sub">Cari santri, lalu pilih jenis setoran</div>
+    <div class="sync" id="status-sinkron"></div>
+  </div>
+</header>
+<main class="wrap">
+  <p class="pesan" id="pesan"></p>
+  <div class="badge-draft" id="badge-draft" style="display:none;"></div>
+
+  <div id="bagian-cari">
+    <div class="cari"><span data-ic="search" data-s="20"></span><input type="search" id="cari-santri" placeholder="Cari nama santri" autocomplete="off" aria-label="Cari nama santri"><span class="small muted" id="jml-hasil"></span></div>
+    <div class="card tight" id="hasil-cari" style="display:none;margin-top:12px"></div>
+  </div>
+
+  <div class="card" id="santri-terpilih" style="display:none;padding:12px 16px">
+    <div style="display:flex;align-items:center;gap:12px"><div class="av" id="av-terpilih">AF</div><div style="flex:1"><div class="small muted">Santri</div><b id="nama-terpilih">—</b></div><button type="button" class="chip" id="ganti-santri" style="cursor:pointer">Ganti</button></div>
+  </div>
+
+  <form id="form-setoran" class="stack" style="display:none;gap:10px">
+    <select id="id_santri" required onchange="ambilPosisiTerakhir()" style="display:none"></select>
+    <div id="posisi-terakhir"></div>
+
+    <div class="jgrid" id="grid-jenis">
+      <button type="button" class="jt on" data-jenis="Ziyadah"><div class="k">Z</div><b>Ziyadah</b><small>Hafalan baru</small></button>
+      <button type="button" class="jt" data-jenis="Murajaah"><div class="k">M</div><b>Murajaah</b><small>Ulang hafalan</small></button>
+      <button type="button" class="jt" data-jenis="Tasmi"><div class="k">T</div><b>Tasmi'</b><small>Satu juz penuh</small></button>
+      <button type="button" class="jt" data-jenis="Sambung Ayat"><div class="k">S</div><b>Sambung Ayat</b><small>Setelah Tasmi</small></button>
+      <button type="button" class="jt" data-jenis="Tebak Ayat"><div class="k">B</div><b>Tebak Ayat</b><small>Setelah Tasmi</small></button>
+      <button type="button" class="jt" data-jenis="Ujian Setengah Juz"><div class="k">½</div><b>Ujian ½ Juz</b><small>Checkpoint</small></button>
+    </div>
+    <select id="jenis" required onchange="toggleFieldAyat()" style="display:none">
+      <option value="Ziyadah">Ziyadah</option><option value="Murajaah">Murajaah</option><option value="Ujian Setengah Juz">Ujian Setengah Juz</option>
+      <option value="Tasmi">Tasmi</option><option value="Sambung Ayat">Sambung Ayat</option><option value="Tebak Ayat">Tebak Ayat</option>
+    </select>
+
+    <div id="panel-ujian" class="stack" style="display:none"></div>
+    <div class="fields">
+      <label class="full">Tanggal<input type="date" id="tanggal" required></label>
+      <label>Juz<input type="number" id="juz" min="1" max="30"></label>
+      <label id="lbl-percobaan" style="display:none">Percobaan ke<input type="text" id="percobaan" readonly></label>
+      <div id="field-ayat">
+        <label>Surah<input type="text" id="surah" placeholder="Misal: Al-Baqarah"></label>
+        <label>Ayat mulai<input type="number" id="ayat_mulai" min="1"></label>
+        <label>Ayat selesai<input type="number" id="ayat_selesai" min="1"></label>
+      </div>
+      <div id="field-surah-range" style="display:none">
+        <label>Surah mulai<input type="text" id="surah-mulai" placeholder="Misal: Al-Fatihah"></label>
+        <label>Surah selesai<input type="text" id="surah-selesai" placeholder="Misal: Al-Baqarah"></label>
+      </div>
+    </div>
+
+    <select id="predikat" required style="display:none"><option value="Lulus">Lulus</option><option value="Ulang">Ulang</option></select>
+    <div class="seg" id="seg-predikat"><button type="button" class="on" data-v="Lulus">L · Lulus</button><button type="button" data-v="Ulang">U · Ulang</button></div>
+
+    <label>Catatan ustadz<textarea id="catatan" rows="2" placeholder="Bagian yang perlu diperhatikan"></textarea></label>
+    <div class="note" id="catatan-jenis"></div>
+    <button type="submit" class="btn">Simpan</button>
+  </form>
+
+  <div class="btn-row no-print"><a class="btn sec sm" href="draft-belum-tersinkron.html">Draft belum tersinkron</a><a class="btn sec sm" href="dashboard-ustadz.html">Kembali</a></div>
+</main>
+<nav class="nav" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+const sesi = requireRole(['Ustadz', 'Admin']);
+        document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+
+        function toggleFieldAyat() {
+            const jenis = document.getElementById('jenis').value;
+            // Untuk Tasmi, field surah/ayat detail opsional (boleh dikosongkan, cakupannya 1 juz)
+            const ujianSetengahJuz = jenis === 'Ujian Setengah Juz';
+            document.getElementById('field-ayat').style.display =
+                (ujianSetengahJuz || ['Tasmi', 'Sambung Ayat', 'Tebak Ayat'].includes(jenis)) ? 'none' : '';
+            document.getElementById('field-surah-range').style.display = ujianSetengahJuz ? 'contents' : 'none';
+            document.getElementById('surah-mulai').required = ujianSetengahJuz;
+            document.getElementById('surah-selesai').required = ujianSetengahJuz;
+        }
+
+        async function muatDaftarSantri() {
+            const { data } = await supabaseClient.from('santri').select('id, kode, nama').order('nama');
+            const sel = document.getElementById('id_santri');
+            sel.innerHTML = '<option value="">-- Pilih Santri --</option>';
+            (data || []).forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.nama} (${s.kode})`;
+                sel.appendChild(opt);
+            });
+        }
+
+        async function ambilPosisiTerakhir() {
+            const id = document.getElementById('id_santri').value;
+            const box = document.getElementById('posisi-terakhir');
+            if (!id) { box.style.display = 'none'; return; }
+
+            const { data: z } = await supabaseClient.from('setoran').select('surah, ayat_mulai, ayat_selesai, tanggal')
+                .eq('id_santri', id).eq('jenis', 'Ziyadah').order('tanggal', { ascending: false }).limit(1);
+            const { data: m } = await supabaseClient.from('setoran').select('surah, ayat_mulai, ayat_selesai, tanggal')
+                .eq('id_santri', id).eq('jenis', 'Murajaah').order('tanggal', { ascending: false }).limit(1);
+
+            const fmt = (row) => row && row.length > 0 ? `${row[0].surah} ayat ${row[0].ayat_mulai}-${row[0].ayat_selesai} (${row[0].tanggal})` : 'Belum ada data';
+            box.innerHTML = `<strong>Posisi terakhir:</strong><br>Ziyadah: ${fmt(z)}<br>Murajaah: ${fmt(m)}`;
+            box.style.display = 'block';
+        }
+
+        function tampilPesan(teks, jenis) {
+            const el = document.getElementById('pesan');
+            el.textContent = teks; el.className = 'pesan ' + jenis; el.style.display = 'block';
+        }
+
+        const KEY_ANTRIAN = 'antrian_setoran';
+        function ambilAntrian() { return JSON.parse(localStorage.getItem(KEY_ANTRIAN) || '[]'); }
+        function simpanAntrian(data) { localStorage.setItem(KEY_ANTRIAN, JSON.stringify(data)); }
+        function perbaruiBadge() {
+            const antrian = ambilAntrian();
+            const badge = document.getElementById('badge-draft');
+            if (antrian.length > 0) { badge.style.display = 'block'; badge.textContent = antrian.length + ' data menunggu sinkronisasi.'; }
+            else { badge.style.display = 'none'; }
+        }
+        perbaruiBadge();
+
+        async function simpanKeServer(payload) {
+            // Cek duplikat hanya untuk Ziyadah/Murajaah
+            if (['Ziyadah', 'Murajaah'].includes(payload.jenis)) {
+                const { data: cek, error: errorCek } = await supabaseClient.from('setoran').select('id')
+                    .eq('id_santri', payload.id_santri).eq('jenis', payload.jenis).eq('tanggal', payload.tanggal);
+                if (errorCek) return { sukses: false, alasan: 'error', pesan: errorCek.message };
+                if (cek && cek.length > 0) return { sukses: false, alasan: 'duplicate' };
+            }
+            const { error } = await supabaseClient.from('setoran').insert(payload);
+            return error ? { sukses: false, alasan: 'error', pesan: error.message } : { sukses: true };
+        }
+
+        document.getElementById('form-setoran').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const jenis = document.getElementById('jenis').value;
+            const ujianSetengahJuz = jenis === 'Ujian Setengah Juz';
+            const surahMulai = ujianSetengahJuz
+                ? document.getElementById('surah-mulai').value.trim()
+                : document.getElementById('surah').value.trim();
+            const payload = {
+                id_santri: parseInt(document.getElementById('id_santri').value),
+                jenis,
+                tanggal: document.getElementById('tanggal').value,
+                juz: document.getElementById('juz').value || null,
+                surah: surahMulai || null,
+                surah_selesai: ujianSetengahJuz
+                    ? document.getElementById('surah-selesai').value.trim() || null
+                    : surahMulai || null,
+                ayat_mulai: ujianSetengahJuz ? null : document.getElementById('ayat_mulai').value || null,
+                ayat_selesai: ujianSetengahJuz ? null : document.getElementById('ayat_selesai').value || null,
+                predikat: document.getElementById('predikat').value,
+                catatan: document.getElementById('catatan').value.trim() || null,
+                id_ustadz: sesi.id
+            };
+
+            if (!navigator.onLine) {
+                const antrian = ambilAntrian(); antrian.push(payload); simpanAntrian(antrian); perbaruiBadge();
+                tampilPesan('Tidak ada koneksi internet. Data disimpan sementara di perangkat.', 'antrian');
+                this.reset(); return;
+            }
+
+            try {
+                const hasil = await simpanKeServer(payload);
+                if (hasil.sukses) {
+                    tampilPesan('Data berhasil disimpan.', 'sukses');
+                    this.reset();
+                    document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+                    document.getElementById('posisi-terakhir').style.display = 'none';
+                } else if (hasil.alasan === 'duplicate') {
+                    tampilPesan('Data ditolak: santri ini sudah tercatat untuk jenis dan tanggal yang sama.', 'gagal');
+                } else {
+                    const antrian = ambilAntrian(); antrian.push(payload); simpanAntrian(antrian); perbaruiBadge();
+                    tampilPesan('Data belum terkirim dan disimpan sebagai draft: ' + (hasil.pesan || 'server menolak permintaan.'), 'antrian');
+                    this.reset();
+                }
+            } catch (err) {
+                const antrian = ambilAntrian(); antrian.push(payload); simpanAntrian(antrian); perbaruiBadge();
+                tampilPesan('Data belum terkirim dan disimpan sebagai draft: ' + (err.message || 'gagal menghubungi server.'), 'antrian');
+                this.reset();
+            }
+        });
+
+        let sedangSinkronAntrian = false;
+        async function sinkronAntrian() {
+            if (sedangSinkronAntrian || !navigator.onLine) return;
+            let antrian = ambilAntrian();
+            if (antrian.length === 0) return;
+            sedangSinkronAntrian = true;
+            const sisa = [];
+            try {
+                for (const item of antrian) {
+                    try {
+                        const hasil = await simpanKeServer({
+                            ...item,
+                            surah_selesai: item.surah_selesai || item.surah || null
+                        });
+                        if (!hasil.sukses && hasil.alasan !== 'duplicate') sisa.push(item);
+                    } catch (e) { sisa.push(item); }
+                }
+                simpanAntrian(sisa); perbaruiBadge();
+            } finally {
+                sedangSinkronAntrian = false;
+            }
+        }
+        setInterval(sinkronAntrian, 30000);
+        window.addEventListener('online', sinkronAntrian);
+        window.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible' && navigator.onLine) sinkronAntrian();
+        });
+
+        muatDaftarSantri();
+        toggleFieldAyat();
+        if (navigator.onLine) sinkronAntrian();
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    </script>
+<script>
+// ===== Lapisan tampilan (tidak mengubah logika simpan/sinkron di atas) =====
+const JENIS_UI = {
+  'Ziyadah': ['Hafalan baru', 'Ziyadah', 'Satu catatan Ziyadah per santri per hari. Rentang ayat hari ini dicatat dalam satu entri.'],
+  'Murajaah': ['Ulang hafalan', 'Murajaah', 'Satu catatan Murajaah per santri per hari. Bila sudah ada, sistem menolak catatan kedua.'],
+  'Tasmi': ['Ujian satu juz', "Tasmi'", 'Boleh diulang sampai Lulus. Setiap percobaan tersimpan sebagai baris terpisah.'],
+  'Sambung Ayat': ['Ujian setelah Tasmi', 'Sambung Ayat', 'Dapat dilakukan di hari berbeda dari Tebak Ayat.'],
+  'Tebak Ayat': ['Ujian setelah Tasmi', 'Tebak Ayat', 'Bila Sambung Ayat dan Tebak Ayat sama-sama Lulus, juz dinyatakan selesai total.'],
+  'Ujian Setengah Juz': ['Checkpoint', 'Ujian ½ Juz', 'Boleh dicatat kapan saja saat santri dinilai siap. Setiap percobaan tersimpan sebagai baris terpisah.']
+};
+let SANTRI = [];
+const selSantri = document.getElementById('id_santri'), formEl = document.getElementById('form-setoran');
+function bangunIndeks() {
+  SANTRI = [...selSantri.options].filter(o => o.value).map(o => {
+    const m = o.textContent.match(/^(.*) \((SAN-\d+)\)$/); return { id: o.value, nama: m ? m[1] : o.textContent, kode: m ? m[2] : '' };
+  });
+}
+new MutationObserver(bangunIndeks).observe(selSantri, { childList: true });
+function perbaruiSinkron() { document.getElementById('status-sinkron').innerHTML = ic('sync', 14) + teksSinkron(); }
+perbaruiSinkron(); setInterval(perbaruiSinkron, 5000);
+window.addEventListener('online', perbaruiSinkron); window.addEventListener('offline', perbaruiSinkron);
+renderNav('input-setoran.html');
+
+function sorot(teks, q) { const i = teks.toLowerCase().indexOf(q); return i < 0 ? esc(teks) : esc(teks.slice(0, i)) + '<mark>' + esc(teks.slice(i, i + q.length)) + '</mark>' + esc(teks.slice(i + q.length)); }
+document.getElementById('cari-santri').addEventListener('input', function () {
+  const q = this.value.trim().toLowerCase(), box = document.getElementById('hasil-cari');
+  if (!q) { box.style.display = 'none'; document.getElementById('jml-hasil').textContent = ''; return; }
+  const hasil = SANTRI.filter(s => s.nama.toLowerCase().includes(q) || s.kode.toLowerCase().includes(q));
+  document.getElementById('jml-hasil').textContent = hasil.length + ' hasil';
+  box.style.display = 'block';
+  box.innerHTML = hasil.slice(0, 6).map(s => '<button type="button" class="sug" data-id="' + esc(s.id) + '"><div class="av">' + esc(inisial(s.nama)) + '</div><span><b>' + sorot(s.nama, q) + '</b><small>' + esc(s.kode) + '</small></span></button>').join('') || '<div class="empty">Santri tidak ditemukan</div>';
+});
+document.getElementById('hasil-cari').addEventListener('click', function (e) {
+  const b = e.target.closest('.sug'); if (b) pilihSantri(b.dataset.id);
+});
+function pilihSantri(id) {
+  const s = SANTRI.find(x => x.id === id); if (!s) return;
+  selSantri.value = id; ambilPosisiTerakhir(); muatRiwayat(id);
+  if (!document.getElementById('tanggal').value) { const n = new Date(); document.getElementById('tanggal').value = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
+  document.getElementById('nama-terpilih').textContent = s.nama + ' · ' + s.kode;
+  document.getElementById('av-terpilih').textContent = inisial(s.nama);
+  document.getElementById('bagian-cari').style.display = 'none';
+  document.getElementById('santri-terpilih').style.display = 'block';
+  formEl.style.display = 'flex';
+  pilihJenis(document.getElementById('jenis').value || 'Ziyadah');
+}
+document.getElementById('ganti-santri').addEventListener('click', kembaliAwal);
+function kembaliAwal() {
+  formEl.style.display = 'none'; document.getElementById('santri-terpilih').style.display = 'none';
+  document.getElementById('bagian-cari').style.display = 'block';
+  const c = document.getElementById('cari-santri'); c.value = ''; document.getElementById('hasil-cari').style.display = 'none'; document.getElementById('jml-hasil').textContent = '';
+  selSantri.value = ''; document.getElementById('posisi-terakhir').style.display = 'none'; RIW = []; document.getElementById('panel-ujian').style.display = 'none';
+  tandaiPredikat(); 
+}
+function pilihJenis(j) {
+  document.getElementById('jenis').value = j; toggleFieldAyat();
+  document.querySelectorAll('#grid-jenis .jt').forEach(b => b.classList.toggle('on', b.dataset.jenis === j));
+  const u = JENIS_UI[j];
+  document.getElementById('hero-eb').textContent = u[0]; document.getElementById('hero-judul').textContent = u[1];
+  document.getElementById('hero-sub').textContent = document.getElementById('nama-terpilih').textContent;
+  document.getElementById('catatan-jenis').textContent = u[2];
+  segarkanUjian();
+}
+document.getElementById('grid-jenis').addEventListener('click', function (e) { const b = e.target.closest('.jt'); if (b) pilihJenis(b.dataset.jenis); });
+function tandaiPredikat() { const v = document.getElementById('predikat').value; document.querySelectorAll('#seg-predikat button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+document.getElementById('seg-predikat').addEventListener('click', function (e) { const b = e.target.closest('button'); if (b) { document.getElementById('predikat').value = b.dataset.v; tandaiPredikat(); } });
+// setelah simpan berhasil, form di-reset oleh kode asli -> kembali ke tampilan awal
+formEl.addEventListener('reset', function () { setTimeout(function () { kembaliAwal(); pilihJenis('Ziyadah'); document.getElementById('hero-sub').textContent = 'Cari santri, lalu pilih jenis setoran'; document.getElementById('hero-judul').textContent = 'Catat Setoran'; document.getElementById('hero-eb').textContent = 'Setoran baru'; }, 0); });
+
+// ---- syarat, progres juz, percobaan, dan riwayat untuk jenis ujian (dihitung dari catatan santri; tidak memblokir penyimpanan)
+let RIW = [];
+const JENIS_UJIAN = ['Tasmi', 'Sambung Ayat', 'Tebak Ayat', 'Ujian Setengah Juz'];
+async function muatRiwayat(id) {
+  const { data } = await supabaseClient.from('setoran').select('jenis,juz,predikat,tanggal').eq('id_santri', id);
+  RIW = data || []; segarkanUjian();
+}
+function barisSyarat(ok, teks) { return '<div style="display:flex;align-items:center;gap:10px"><div style="width:24px;height:24px;border-radius:50%;background:' + (ok ? 'var(--pl)' : 'var(--gdl)') + ';color:' + (ok ? 'var(--p)' : 'var(--gdt)') + ';display:flex;align-items:center;justify-content:center;flex:none">' + ic(ok ? 'ok' : 'bell', 14) + '</div><div style="font-size:13px;font-weight:600">' + teks + '</div></div>'; }
+function segarkanUjian() {
+  const j = document.getElementById('jenis').value, panel = document.getElementById('panel-ujian'), ujian = JENIS_UJIAN.includes(j);
+  document.getElementById('lbl-percobaan').style.display = ujian ? 'block' : 'none';
+  if (!ujian) { panel.style.display = 'none'; return; }
+  const juzEl = document.getElementById('juz');
+  if (!juzEl.value) { const z = RIW.filter(r => r.jenis === 'Ziyadah' && r.juz).sort((a, b) => b.tanggal.localeCompare(a.tanggal))[0]; if (z) juzEl.value = z.juz; }
+  const juz = juzEl.value, sama = jen => RIW.filter(r => r.jenis === jen && String(r.juz) === String(juz)), lulus = jen => sama(jen).find(r => r.predikat === 'Lulus');
+  const adaZ = sama('Ziyadah').length, t = lulus('Tasmi'), s = lulus('Sambung Ayat'), b = lulus('Tebak Ayat');
+  const percobaan = sama(j).sort((x, y) => x.tanggal.localeCompare(y.tanggal));
+  document.getElementById('percobaan').value = percobaan.length + 1;
+  let html = '';
+  if (j === 'Ujian Setengah Juz') html += '<div class="card" style="padding:12px 14px"><b>Checkpoint paralel</b><div class="small muted" style="margin-top:2px;line-height:1.5">Tanpa syarat. Berjalan di luar urutan Tasmi\' · Sambung Ayat · Tebak Ayat.</div></div>';
+  else {
+    const langkah = [['Ziyadah', adaZ > 0], ["Tasmi'", !!t], ['Sambung', !!s], ['Tebak', !!b]], cur = langkah.findIndex(x => !x[1]);
+    html += '<div class="card" style="padding:14px 16px"><div class="title">Progres Juz ' + esc(juz || '—') + '</div><div style="display:flex;margin-top:12px">' + langkah.map((x, i) => { const st = x[1] ? 'done' : i === cur ? 'cur' : 'pend', bg = { done: 'var(--p)', cur: 'var(--gd)', pend: '#E9EEEC' }[st], fg = st === 'pend' ? 'var(--mut)' : '#fff'; return '<div style="flex:1;text-align:center"><div style="width:30px;height:30px;border-radius:50%;background:' + bg + ';color:' + fg + ';margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">' + (st === 'done' ? ic('ok', 15) : i + 1) + '</div><div style="font-size:11px;margin-top:5px;font-weight:' + (st === 'cur' ? 800 : 600) + ';color:' + (st === 'pend' ? 'var(--mut)' : 'var(--ink)') + '">' + x[0] + '</div></div>'; }).join('') + '</div></div>';
+    let syarat = '';
+    if (j === 'Tasmi') syarat = barisSyarat(adaZ > 0, adaZ > 0 ? 'Ziyadah Juz ' + esc(juz) + ' tercatat (' + adaZ + ' setoran)' : 'Belum ada catatan Ziyadah Juz ' + esc(juz || '—'));
+    else {
+      syarat = barisSyarat(!!t, t ? "Tasmi' Juz " + esc(juz) + ' Lulus · ' + esc(t.tanggal) : "Tasmi' Juz " + esc(juz || '—') + ' belum Lulus');
+      if (j === 'Tebak Ayat') syarat += '<div style="height:8px"></div>' + barisSyarat(!!s, s ? 'Sambung Ayat Juz ' + esc(juz) + ' Lulus · ' + esc(s.tanggal) : 'Sambung Ayat Juz ' + esc(juz || '—') + ' belum Lulus');
+    }
+    html += '<div class="card" style="padding:12px 16px">' + syarat + '</div>';
+  }
+  if (percobaan.length) html += '<div class="card" style="padding:14px 16px"><div class="title">Riwayat percobaan</div>' + percobaan.map((r, i) => '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px;border-top:1px solid var(--ln);margin-top:8px"><span>Percobaan ' + (i + 1) + ' · ' + esc(r.tanggal) + '</span><span class="chip ' + (r.predikat === 'Lulus' ? '' : 'rs') + '">' + (r.predikat === 'Lulus' ? 'L · Lulus' : 'U · Ulang') + '</span></div>').join('') + '</div>';
+  panel.innerHTML = html; panel.style.display = 'flex';
+}
+document.getElementById('juz').addEventListener('input', segarkanUjian);
+</script>
+</body>
+</html>

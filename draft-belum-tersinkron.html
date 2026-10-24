@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3F35">
+<title>Draft Belum Tersinkron</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+<style>#status-sinkron-draft{display:none}</style>
+</head>
+<body>
+<header class="hero" data-sky><div class="hero-in"><div class="eyebrow">Offline</div><h1>Draft Belum Tersinkron</h1><div class="hero-sub" id="hero-sub">Data yang menunggu dikirim ke server</div></div></header>
+<main class="wrap">
+  <p class="pesan" id="status-sinkron-draft" role="status" aria-live="polite"></p>
+  <div id="daftar-draft" class="stack"></div>
+  <button class="btn" id="btn-sinkron"><span data-ic="sync"></span>Coba Sinkron Sekarang</button>
+  <a class="btn sec sm no-print" href="input-setoran.html">Kembali ke Catat Setoran</a>
+</main>
+<nav class="nav" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+
+        requireRole(['Ustadz', 'Admin']);
+        renderNav('input-setoran.html');
+        hiasHalaman();
+
+        let sedangSinkron = false;
+        function ambilDraft() {
+            const raw = localStorage.getItem('antrian_setoran') || '[]';
+            const antrian = JSON.parse(raw);
+            if (!Array.isArray(antrian)) throw new Error('Format draft lokal tidak valid.');
+            return antrian;
+        }
+        function tampilStatusSinkron(teks, jenis) {
+            const status = document.getElementById('status-sinkron-draft');
+            status.textContent = teks;
+            status.className = 'pesan ' + jenis;
+            status.style.display = 'block';
+        }
+        function tampilkanDraft() {
+            let antrian;
+            const el = document.getElementById('daftar-draft');
+            try {
+                antrian = ambilDraft();
+            } catch (error) {
+                el.innerHTML = '';
+                tampilStatusSinkron('Draft tidak dapat dibaca: ' + error.message, 'gagal');
+                return;
+            }
+            if (antrian.length === 0) { el.innerHTML = '<div class="empty card">Tidak ada draft.</div>'; return; }
+            el.innerHTML = antrian.map(item => `
+                <div class="card" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(item.jenis)}</b><span class="chip ${item.predikat === 'Lulus' ? '' : 'rs'}">${esc(item.predikat)}</span></div>
+                <div class="muted small" style="margin-top:4px">${esc(item.jenis === 'Ujian Setengah Juz' && item.surah_selesai ? item.surah + '–' + item.surah_selesai : item.surah || '(juz ' + item.juz + ')')} · ${esc(item.tanggal)}</div></div>
+            `).join('');
+        }
+
+        async function sinkronManual() {
+            if (sedangSinkron) return;
+            if (!navigator.onLine) {
+                tampilStatusSinkron('Tidak ada koneksi internet. Draft tetap tersimpan di perangkat.', 'antrian');
+                return;
+            }
+            sedangSinkron = true;
+            const tombol = document.getElementById('btn-sinkron');
+            tombol.disabled = true;
+            tombol.textContent = 'Sedang menyinkronkan...';
+            let antrian;
+            try {
+                antrian = ambilDraft();
+            } catch (error) {
+                tampilStatusSinkron('Draft tidak dapat dibaca: ' + error.message, 'gagal');
+                tombol.disabled = false;
+                tombol.textContent = 'Coba Sinkron Sekarang';
+                sedangSinkron = false;
+                return;
+            }
+            if (antrian.length === 0) {
+                tampilStatusSinkron('Tidak ada draft yang perlu disinkronkan.', 'sukses');
+                tombol.disabled = false;
+                tombol.textContent = 'Coba Sinkron Sekarang';
+                sedangSinkron = false;
+                tampilkanDraft();
+                return;
+            }
+            const sisa = [];
+            let terkirim = 0, duplikat = 0, kegagalan = '';
+            for (const item of antrian) {
+                try {
+                    if (['Ziyadah', 'Murajaah'].includes(item.jenis)) {
+                        const { data: cek, error: errorCek } = await supabaseClient.from('setoran').select('id')
+                            .eq('id_santri', item.id_santri).eq('jenis', item.jenis).eq('tanggal', item.tanggal);
+                        if (errorCek) throw errorCek;
+                        if (cek && cek.length > 0) {
+                            duplikat++;
+                            continue;
+                        }
+                    }
+                    const { error } = await supabaseClient.from('setoran').insert({
+                        ...item,
+                        surah_selesai: item.surah_selesai || item.surah || null
+                    });
+                    if (error) {
+                        kegagalan = error.message;
+                        sisa.push(item);
+                    } else {
+                        terkirim++;
+                    }
+                } catch (error) {
+                    sisa.push(item);
+                    kegagalan = error.message || 'Terjadi kesalahan saat menghubungi server.';
+                }
+            }
+            localStorage.setItem('antrian_setoran', JSON.stringify(sisa));
+            tampilkanDraft();
+            if (kegagalan) {
+                tampilStatusSinkron('Sebagian draft belum terkirim (' + sisa.length + ' tersisa): ' + kegagalan, 'gagal');
+            } else {
+                const ringkasan = terkirim + ' draft berhasil disinkronkan' + (duplikat ? ', ' + duplikat + ' duplikat dilewati' : '') + '.';
+                tampilStatusSinkron(ringkasan, 'sukses');
+            }
+            tombol.disabled = false;
+            tombol.innerHTML = '<span>' + ic('sync') + '</span>Coba Sinkron Sekarang';
+            sedangSinkron = false;
+        }
+
+        document.getElementById('btn-sinkron').addEventListener('click', sinkronManual);
+        window.addEventListener('online', sinkronManual);
+        window.addEventListener('offline', () => tampilStatusSinkron('Koneksi terputus. Draft tetap tersimpan di perangkat.', 'antrian'));
+        tampilkanDraft();
+        if (navigator.onLine) {
+            try {
+                if (ambilDraft().length > 0) sinkronManual();
+            } catch (error) {
+                tampilStatusSinkron('Draft tidak dapat dibaca: ' + error.message, 'gagal');
+            }
+        }
+    </script>
+</body>
+</html>

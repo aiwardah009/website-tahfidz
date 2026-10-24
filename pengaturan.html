@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3F35">
+<title>Pengaturan</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+</head>
+<body>
+<header class="hero" data-sky>
+  <div class="hero-in">
+    <div class="eyebrow">Hanya Admin</div>
+    <h1>Pengaturan Notifikasi</h1>
+    <div class="hero-sub">Batas santri lama tidak setoran</div>
+  </div>
+</header>
+<main class="wrap">
+  <p class="pesan" id="pesan"></p>
+  <div id="kartu-batas" class="stack"></div>
+  <div class="note">Berlaku untuk semua santri aktif pada pengecekan berikutnya.</div>
+  <button type="button" class="btn" id="simpan">Simpan Pengaturan</button>
+  <a class="card" href="kelola-ustadz.html" style="display:flex;align-items:center;gap:12px;color:inherit"><div class="av" style="border-radius:14px" data-ic="teach"></div><div style="flex:1"><b>Akun Ustadz</b><div class="small muted">Tambah atau nonaktifkan akun Ustadz/Admin</div></div><span class="muted">&rsaquo;</span></a>
+</main>
+<nav class="nav" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pengaturan.js"></script>
+<script src="js/realtime.js"></script>
+<script>
+const sesi = requireRole('Admin');
+renderNav('pengaturan.html');
+const nilai = { Ziyadah: { ...BATAS_BAWAAN }, Murajaah: { ...BATAS_BAWAAN } };
+function tampilPesan(teks, jenis) { const el = document.getElementById('pesan'); el.textContent = teks; el.className = 'pesan ' + jenis; el.style.display = 'block'; }
+function langkah(j, k, v) { return '<div style="display:flex;align-items:center;gap:10px"><button type="button" aria-label="Kurangi" data-j="' + j + '" data-k="' + k + '" data-d="-1" class="stp">−</button><div style="min-width:62px;text-align:center;font-weight:800">' + v + ' hari</div><button type="button" aria-label="Tambah" data-j="' + j + '" data-k="' + k + '" data-d="1" class="stp">+</button></div>'; }
+function gambar() {
+    document.getElementById('kartu-batas').innerHTML = ['Ziyadah', 'Murajaah'].map(j => '<div class="card"><div class="title">' + j + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span>Batas peringatan</span>' + langkah(j, 'peringatan', nilai[j].peringatan) + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span>Batas merah</span>' + langkah(j, 'merah', nilai[j].merah) + '</div></div>').join('');
+}
+document.getElementById('kartu-batas').addEventListener('click', e => {
+    const b = e.target.closest('.stp'); if (!b) return;
+    const o = nilai[b.dataset.j]; o[b.dataset.k] = Math.max(1, o[b.dataset.k] + Number(b.dataset.d)); gambar();
+});
+document.getElementById('simpan').addEventListener('click', async () => {
+    for (const j of ['Ziyadah', 'Murajaah']) if (nilai[j].merah <= nilai[j].peringatan) { tampilPesan('Batas merah ' + j + ' harus lebih besar dari batas peringatan.', 'gagal'); return; }
+    const baris = ['Ziyadah', 'Murajaah'].map(j => ({ jenis: j, batas_peringatan: nilai[j].peringatan, batas_merah: nilai[j].merah, updated_by: sesi.id, updated_at: new Date().toISOString() }));
+    const { error } = await supabaseClient.from('pengaturan').upsert(baris, { onConflict: 'jenis' });
+    if (!error) tampilPesan('Pengaturan tersimpan.', 'sukses');
+    else tampilPesan('Gagal menyimpan. Pastikan sql/migrasi_v3.sql sudah dijalankan di Supabase.', 'gagal');
+});
+muatBatas().then(b => { ['Ziyadah', 'Murajaah'].forEach(j => nilai[j] = { ...b[j] }); if (!b.tersedia) tampilPesan('Tabel pengaturan belum ada, memakai nilai bawaan. Jalankan sql/migrasi_v3.sql di Supabase agar bisa disimpan.', 'antrian'); gambar(); });
+</script>
+</body>
+</html>

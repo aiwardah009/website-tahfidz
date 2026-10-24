@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3F35">
+<title>Mutabaah</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+</head>
+<body>
+<header class="hero" data-sky>
+  <div class="hero-in">
+    <div class="eyebrow" id="hero-eb">Rekap</div>
+    <h1 id="judul">Mutabaah</h1>
+    <div class="hero-sub" id="hero-sub"></div>
+    <button type="button" class="back" id="kembali-daftar" style="display:none;background:none;border:0;padding:0;cursor:pointer;font-family:inherit">← Semua santri</button>
+  </div>
+</header>
+<main class="wrap" id="isi"></main>
+<nav class="nav" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pengaturan.js"></script>
+<script src="js/realtime.js"></script>
+<script>
+const sesi = requireRole(['Admin', 'Ustadz', 'Santri']);
+renderNav('mutabaah.html');
+const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+let SEMUA = [], aktif = null, tab = 'Ziyadah', bulan = null;
+
+async function kueri(saring) {
+    const { data, error } = await saring(supabaseClient.from('setoran').select('*'));
+    if (error) throw new Error(error.message);
+    return (data || []).filter(hanyaMutabaah);
+}
+async function lengkapiRelasi(rows) {
+    if (rows.length === 0) return rows;
+    const idSantri = [...new Set(rows.map(r => r.id_santri).filter(Boolean))];
+    const idUstadz = [...new Set(rows.map(r => r.id_ustadz).filter(Boolean))];
+    const [santri, ustadz] = await Promise.all([
+        idSantri.length ? supabaseClient.from('santri').select('id,nama,kode').in('id', idSantri) : { data: [], error: null },
+        idUstadz.length ? supabaseClient.from('ustadz').select('id,nama').in('id', idUstadz) : { data: [], error: null }
+    ]);
+    const petaSantri = new Map((santri.data || []).map(r => [String(r.id), r]));
+    const petaUstadz = new Map((ustadz.data || []).map(r => [String(r.id), r]));
+    return rows.map(r => ({
+        ...r,
+        ayat_selesai: r.ayat_selesai ?? r.ayat_akhir,
+        santri: petaSantri.get(String(r.id_santri)) || {
+            id: r.id_santri,
+            nama: 'Santri ' + r.id_santri,
+            kode: String(r.id_santri)
+        },
+        ustadz: petaUstadz.has(String(r.id_ustadz)) ? { nama: petaUstadz.get(String(r.id_ustadz)).nama } : null
+    }));
+}
+let TANDA = {};
+async function muatMutabaah() {
+    if (sesi.role === 'Santri') {
+        document.getElementById('hero-eb').textContent = 'Akun Santri';
+        document.getElementById('judul').textContent = 'Mutabaah Saya';
+        document.getElementById('hero-sub').textContent = sesi.nama;
+        const data = await kueri(q => q.eq('id_santri', sesi.id).order('tanggal', { ascending: false }));
+        SEMUA = data.map(r => ({ ...r, ayat_selesai: r.ayat_selesai ?? r.ayat_akhir, santri: { nama: sesi.nama, kode: '' } }));
+        aktif = 'saya'; tampilBuku();
+    } else {
+        SEMUA = await lengkapiRelasi(await kueri(q => q.order('tanggal', { ascending: false })));
+        tampilDaftar();
+    }
+}
+function hanyaMutabaah(r) { return r.jenis === 'Ziyadah' || r.jenis === 'Murajaah'; }
+function ringkas(rows, j) { const r = rows.filter(x => x.jenis === j), l = r.filter(x => x.predikat === 'Lulus').length, u = r.length - l; return r.length ? r.length + ' (L' + l + (u ? ' U' + u : '') + ')' : '0'; }
+
+function tampilDaftar() {
+    aktif = null;
+    document.getElementById('hero-eb').textContent = 'Rekap';
+    document.getElementById('judul').textContent = 'Mutabaah';
+    document.getElementById('hero-sub').textContent = 'Pilih santri untuk membuka bukunya';
+    document.getElementById('kembali-daftar').style.display = 'none';
+    const grup = {};
+    SEMUA.filter(hanyaMutabaah).forEach(r => {
+        const id = String(r.id_santri);
+        const santri = r.santri || { id, nama: 'Santri ' + id, kode: id };
+        (grup[id] = grup[id] || { id, nama: santri.nama, kode: santri.kode, rows: [] }).rows.push(r);
+    });
+    const daftar = Object.values(grup).sort((a, b) => a.nama.localeCompare(b.nama));
+    document.getElementById('isi').innerHTML = daftar.map(g => {
+        const z = g.rows.filter(x => x.jenis === 'Ziyadah').sort((a, b) => b.tanggal.localeCompare(a.tanggal))[0];
+        return '<button type="button" class="card" data-k="' + esc(g.id) + '" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border:0;width:100%;text-align:left;font-family:inherit;color:inherit;cursor:pointer"><div class="av ' + (TANDA[g.kode] && TANDA[g.kode].level === 'merah' ? 'rs' : '') + '">' + esc(inisial(g.nama)) + '</div><div style="flex:1"><b>' + esc(g.nama) + '</b><div class="small muted" style="margin-top:3px">Ziyadah ' + ringkas(g.rows, 'Ziyadah') + ' · Murajaah ' + ringkas(g.rows, 'Murajaah') + '</div></div>' + (z && z.juz ? '<span class="chip gd">Juz ' + esc(z.juz) + '</span>' : '') + (TANDA[g.kode] ? '<span class="chip ' + (TANDA[g.kode].level === 'merah' ? 'rs' : 'gd') + '">' + (TANDA[g.kode].level === 'merah' ? 'Merah' : 'Peringatan') + '</span>' : '') + '</button>';
+    }).join('') || '<div class="empty card">Belum ada data setoran.</div>';
+}
+document.getElementById('isi').addEventListener('click', function (e) {
+    const c = e.target.closest('[data-k]'); if (c) { aktif = c.dataset.k; tab = 'Ziyadah'; bulan = null; tampilBuku(); return; }
+    const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; tampilBuku(); return; }
+    const b = e.target.closest('[data-bulan]'); if (b) { bulan = b.dataset.bulan; tampilBuku(); }
+});
+document.getElementById('kembali-daftar').addEventListener('click', tampilDaftar);
+
+function tampilBuku() {
+    const semuaMilik = SEMUA.filter(hanyaMutabaah).filter(r => aktif === 'saya' || String(r.id_santri) === aktif);
+    const santriTerpilih = semuaMilik[0] && semuaMilik[0].santri;
+    const nama = aktif === 'saya' ? sesi.nama : (santriTerpilih ? santriTerpilih.nama : 'Santri ' + aktif);
+    const kode = aktif === 'saya' ? '' : (santriTerpilih && santriTerpilih.kode ? santriTerpilih.kode : aktif);
+    if (aktif !== 'saya') {
+        document.getElementById('hero-eb').textContent = sesi.role + ' · Buku Mutabaah';
+        document.getElementById('judul').textContent = nama;
+        document.getElementById('hero-sub').textContent = kode;
+        document.getElementById('kembali-daftar').style.display = 'inline-flex';
+    }
+    const bln = [...new Set(semuaMilik.map(r => r.tanggal.slice(0, 7)))].sort().reverse();
+    if (bulan === null) bulan = bln[0] || 'semua';
+    const dalamBulan = bulan === 'semua' ? semuaMilik : semuaMilik.filter(r => r.tanggal.startsWith(bulan));
+    const baris = dalamBulan.filter(r => r.jenis === tab).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+    const chipBulan = bln.slice(0, 3).map(b => '<button type="button" class="chip ' + (bulan === b ? 'on' : '') + '" data-bulan="' + b + '">' + NAMA_BULAN[+b.slice(5) - 1] + ' ' + b.slice(0, 4) + '</button>').join('')
+        + '<button type="button" class="chip ' + (bulan === 'semua' ? 'on' : '') + '" data-bulan="semua">Semua</button>';
+    const ent = baris.map(r => {
+        const hari = HARI[new Date(r.tanggal + 'T00:00:00').getDay()], u = r.predikat !== 'Lulus';
+        const lokasi = r.surah ? esc(r.surah) + ' ' + esc(r.ayat_mulai) + '–' + esc(r.ayat_selesai) : '—';
+        return '<div class="ent"><div class="dt"><b>' + r.tanggal.slice(8, 10) + '</b><span>' + hari + '</span></div><div class="bd"><div class="l1"><div><b>' + lokasi + '</b> <em>' + (r.juz ? '· Juz ' + esc(r.juz) : '') + '</em></div><span class="nil ' + (u ? 'u' : '') + '">' + (u ? 'U' : 'L') + '</span></div>' + (r.catatan ? '<q>' + esc(r.catatan) + '</q>' : '') + (r.ustadz && r.ustadz.nama ? '<div class="paraf">Paraf: ' + esc(r.ustadz.nama) + '</div>' : '') + '</div></div>';
+    }).join('') || '<div class="empty">Belum ada catatan ' + tab + ' pada periode ini.</div>';
+    const aksi = sesi.role === 'Admin' ? '<div class="btn-row no-print"><button type="button" class="btn sm" onclick="window.print()"><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="window.print()">Cetak</button></div><div class="small muted no-print">Ekspor PDF dan cetak hanya untuk Admin.</div>' : '';
+    document.getElementById('isi').innerHTML =
+        '<div class="chips no-print">' + chipBulan + '</div>' +
+        '<div><div class="tabs no-print"><button type="button" data-tab="Ziyadah" class="' + (tab === 'Ziyadah' ? 'on' : '') + '">Ziyadah</button><button type="button" data-tab="Murajaah" class="' + (tab === 'Murajaah' ? 'on' : '') + '">Murajaah</button></div>' +
+        '<div class="paper"><div class="paper-h"><b>BUKU MUTABA\'AH TAHFIDZ</b><span>' + esc(nama) + (kode ? ' · ' + esc(kode) : '') + ' · ' + (bulan === 'semua' ? 'Semua periode' : NAMA_BULAN[+bulan.slice(5) - 1] + ' ' + bulan.slice(0, 4)) + '</span></div>' + ent +
+        '<div class="paper-f"><span>Ziyadah ' + ringkas(dalamBulan, 'Ziyadah') + '</span><span>Murajaah ' + ringkas(dalamBulan, 'Murajaah') + '</span></div></div></div>' + aksi;
+    hiasHalaman();
+}
+muatMutabaah().catch(error => {
+    document.getElementById('isi').innerHTML = '<div class="pesan gagal" style="display:block">Gagal memuat buku Mutabaah: ' + esc(error.message) + '</div>';
+});
+if (sesi.role !== 'Santri') muatTanda().then(t => { TANDA = petaTanda(t.daftar); if (aktif === null) tampilDaftar(); }).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "Sistem Informasi Tahfidz Santri",
+  "short_name": "Tahfidz Santri",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#F4F7F6",
+  "theme_color": "#0B3F35",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

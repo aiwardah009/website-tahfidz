@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3F35">
+<title>Profil Santri</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+</head>
+<body>
+<header class="hero" data-sky><div class="hero-in"><div class="eyebrow">Profil Santri</div><h1><span id="nama-santri">—</span></h1><div class="hero-sub" id="hero-sub"></div></div></header>
+<main class="wrap">
+  <div class="small muted" id="info-dasar" style="margin-top:-2px"></div>
+  <div class="card" id="posisi-terakhir" style="line-height:1.8"></div>
+  <div class="card"><canvas id="grafikBulanan"></canvas></div>
+  <div class="card"><canvas id="grafikPredikat"></canvas></div>
+  <a class="btn sec sm no-print" href="dashboard-santri.html">Kembali ke Beranda</a>
+</main>
+<nav class="nav" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+
+        const sesi = requireRole('Santri');
+        renderNav('dashboard-santri.html');
+
+        async function muatProfil() {
+            const { data: santri } = await supabaseClient.from('santri').select('*').eq('id', sesi.id).single();
+            document.getElementById('nama-santri').textContent = santri.nama;
+            document.getElementById('info-dasar').textContent = `Kelompok ${santri.kelompok} — Kelas ${santri.kelas || '-'}`;
+
+            const { data: semuaSetoran } = await supabaseClient.from('setoran').select('*').eq('id_santri', sesi.id);
+
+            const terakhir = (jenis) => {
+                const list = (semuaSetoran || []).filter(s => s.jenis === jenis).sort((a,b) => b.tanggal.localeCompare(a.tanggal));
+                return list.length > 0 ? `${list[0].surah} ayat ${list[0].ayat_mulai}-${list[0].ayat_selesai} (${list[0].tanggal})` : 'Belum ada data';
+            };
+            document.getElementById('posisi-terakhir').innerHTML =
+                `<strong>Posisi Terakhir</strong><br>Ziyadah: ${terakhir('Ziyadah')}<br>Murajaah: ${terakhir('Murajaah')}`;
+
+            // Grafik bulanan
+            const perBulan = {};
+            (semuaSetoran || []).forEach(s => {
+                const bulan = s.tanggal.slice(0, 7);
+                if (!perBulan[bulan]) perBulan[bulan] = { Ziyadah: 0, Murajaah: 0 };
+                if (perBulan[bulan][s.jenis] !== undefined) perBulan[bulan][s.jenis]++;
+            });
+            const labelBulan = Object.keys(perBulan).sort();
+            new Chart(document.getElementById('grafikBulanan'), {
+                type: 'bar',
+                data: {
+                    labels: labelBulan,
+                    datasets: [
+                        { label: 'Ziyadah', data: labelBulan.map(b => perBulan[b].Ziyadah), backgroundColor: '#0F5C4D' },
+                        { label: 'Murajaah', data: labelBulan.map(b => perBulan[b].Murajaah), backgroundColor: '#C9962B' }
+                    ]
+                },
+                options: { plugins: { title: { display: true, text: 'Jumlah Setoran per Bulan' } } }
+            });
+
+            // Grafik predikat
+            const jumlahPredikat = { Lulus: 0, Ulang: 0 };
+            (semuaSetoran || []).forEach(s => jumlahPredikat[s.predikat]++);
+            new Chart(document.getElementById('grafikPredikat'), {
+                type: 'pie',
+                data: { labels: ['Lulus', 'Ulang'], datasets: [{ data: [jumlahPredikat.Lulus, jumlahPredikat.Ulang], backgroundColor: ['#0F5C4D', '#B42318'] }] },
+                options: { plugins: { title: { display: true, text: 'Perbandingan Predikat' } } }
+            });
+        }
+        muatProfil();
+    </script>
+</body>
+</html>
