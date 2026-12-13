@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#12382C">
 <title>Login - Sistem Informasi Tahfidz Santri</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
@@ -18,16 +18,20 @@
 </div>
 <div class="login-card">
   <h2>Masuk ke akun</h2>
-  <p class="error" id="pesan-error"></p>
-  <form id="form-login" class="stack" style="gap:14px">
-    <label>Nama pengguna<input type="text" id="username" placeholder="Username / Kode Santri" autocomplete="username" required></label>
-    <label>Kata sandi<input type="password" id="password" placeholder="Password" autocomplete="current-password" required></label>
-    <button type="submit" class="btn">Masuk</button>
+  <p class="sub">Gunakan akun dari Admin pesantren</p>
+  <p class="error" id="pesan-error" role="alert"></p>
+  <form id="form-login" class="stack" style="gap:16px">
+    <label for="username">Nama pengguna
+      <span class="fld"><span class="lead" data-ic="user" data-s="20"></span><input type="text" id="username" placeholder="Username / Kode Santri" autocomplete="username" autocapitalize="none" required></span>
+    </label>
+    <label for="password">Kata sandi
+      <span class="fld has-toggle"><span class="lead" data-ic="lock" data-s="20"></span><input type="password" id="password" placeholder="Kata sandi" autocomplete="current-password" required><button type="button" class="toggle" id="lihat-sandi" aria-pressed="false" aria-label="Tampilkan kata sandi">Lihat</button></span>
+    </label>
+    <button type="submit" class="btn" id="btn-masuk">Masuk</button>
   </form>
 </div>
-<p class="login-note">Login pertama butuh internet. Sesi tersimpan selama 14 hari di perangkat ini.</p>
+<p class="login-note">Login pertama memerlukan koneksi internet. Setelah itu sesi berlaku 14 hari di perangkat ini.<br>Lupa kata sandi? <b>Hubungi Admin</b>.</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -38,17 +42,31 @@
             window.location.href = 'dashboard-' + sesiAktif.role.toLowerCase() + '.html';
         }
 
+        document.getElementById('lihat-sandi').addEventListener('click', function () {
+            const input = document.getElementById('password');
+            const tampil = input.type === 'password';
+            input.type = tampil ? 'text' : 'password';
+            this.textContent = tampil ? 'Sembunyi' : 'Lihat';
+            this.setAttribute('aria-pressed', tampil ? 'true' : 'false');
+            this.setAttribute('aria-label', tampil ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+        });
+
         document.getElementById('form-login').addEventListener('submit', async function (e) {
             e.preventDefault();
             const username = document.getElementById('username').value.trim();
             const password = document.getElementById('password').value;
             const errorEl = document.getElementById('pesan-error');
 
-            const hasil = await login(username, password);
-            if (hasil.sukses) {
-                window.location.href = 'dashboard-' + hasil.role.toLowerCase() + '.html';
-            } else {
-                errorEl.textContent = hasil.pesan;
+            try {
+                const hasil = await login(username, password);
+                if (hasil.sukses) {
+                    window.location.href = 'dashboard-' + hasil.role.toLowerCase() + '.html';
+                } else {
+                    errorEl.textContent = hasil.pesan;
+                    errorEl.style.display = 'block';
+                }
+            } catch (error) {
+                errorEl.textContent = 'Login gagal: ' + error.message;
                 errorEl.style.display = 'block';
             }
         });

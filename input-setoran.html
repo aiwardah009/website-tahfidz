@@ -3,15 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#F7F2E8">
 <title>Input Setoran/Ujian</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
-<style>#badge-draft{display:none!important}#field-ayat{display:contents}#posisi-terakhir{background:var(--gdl);color:var(--gdt);border-radius:14px;padding:11px 14px;font-size:12px;line-height:1.7}#posisi-terakhir strong{font-weight:800}.cari{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-radius:16px;background:#fff;box-shadow:0 0 0 2px var(--p),var(--sh)}.cari input{border:0;background:transparent;margin:0;height:100%;padding:0;box-shadow:none!important;font-size:15px;font-weight:700}.cari svg{color:var(--p);flex:none}.sug{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;font-family:inherit;color:inherit}.sug:last-child{border-bottom:0}.sug b{font-weight:700;display:block}.sug small{font-size:12px;color:var(--mut)}.sug mark{background:var(--gdl);color:var(--gdt);border-radius:4px;padding:0 2px}.jt{background:#fff;border:0;border-radius:16px;padding:12px;box-shadow:var(--sh);text-align:left;cursor:pointer;font-family:inherit;color:var(--ink)}.jt .k{width:30px;height:30px;border-radius:10px;background:var(--pl);color:var(--p);display:flex;align-items:center;justify-content:center;font-weight:800}.jt b{display:block;margin-top:8px;font-size:13px}.jt small{font-size:11px;color:var(--mut)}.jt.on{box-shadow:0 0 0 2px var(--p),var(--sh)}.jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}</style>
+<style>#badge-draft{display:none!important}#field-ayat{display:contents}#posisi-terakhir{background:var(--gdl);color:var(--gdt);border-radius:14px;padding:12px 14px;font-size:12px;line-height:1.7}#posisi-terakhir strong{font-weight:800}</style>
 </head>
 <body>
 <header class="hero">
   <div class="hero-in">
+    <a class="page-back" id="kembali-atas" href="dashboard-ustadz.html"><span data-ic="back" data-s="18"></span>Kembali</a>
     <div class="eyebrow" id="hero-eb">Setoran baru</div>
     <h1 id="hero-judul">Catat Setoran</h1>
     <div class="hero-sub" id="hero-sub">Cari santri, lalu pilih jenis setoran</div>
@@ -33,15 +34,14 @@
 
   <form id="form-setoran" class="stack" style="display:none;gap:10px">
     <select id="id_santri" required onchange="ambilPosisiTerakhir()" style="display:none"></select>
-    <div id="posisi-terakhir"></div>
 
     <div class="jgrid" id="grid-jenis">
       <button type="button" class="jt on" data-jenis="Ziyadah"><div class="k">Z</div><b>Ziyadah</b><small>Hafalan baru</small></button>
       <button type="button" class="jt" data-jenis="Murajaah"><div class="k">M</div><b>Murajaah</b><small>Ulang hafalan</small></button>
+      <button type="button" class="jt" data-jenis="Ujian Setengah Juz"><div class="k">½</div><b>Ujian ½ Juz</b><small>Checkpoint</small></button>
       <button type="button" class="jt" data-jenis="Tasmi"><div class="k">T</div><b>Tasmi'</b><small>Satu juz penuh</small></button>
       <button type="button" class="jt" data-jenis="Sambung Ayat"><div class="k">S</div><b>Sambung Ayat</b><small>Setelah Tasmi</small></button>
       <button type="button" class="jt" data-jenis="Tebak Ayat"><div class="k">B</div><b>Tebak Ayat</b><small>Setelah Tasmi</small></button>
-      <button type="button" class="jt" data-jenis="Ujian Setengah Juz"><div class="k">½</div><b>Ujian ½ Juz</b><small>Checkpoint</small></button>
     </div>
     <select id="jenis" required onchange="toggleFieldAyat()" style="display:none">
       <option value="Ziyadah">Ziyadah</option><option value="Murajaah">Murajaah</option><option value="Ujian Setengah Juz">Ujian Setengah Juz</option>
@@ -49,6 +49,7 @@
     </select>
 
     <div id="panel-ujian" class="stack" style="display:none"></div>
+    <div id="posisi-terakhir"></div>
     <div class="fields">
       <label class="full">Tanggal<input type="date" id="tanggal" required></label>
       <label>Juz<input type="number" id="juz" min="1" max="30"></label>
@@ -69,19 +70,18 @@
 
     <label>Catatan ustadz<textarea id="catatan" rows="2" placeholder="Bagian yang perlu diperhatikan"></textarea></label>
     <div class="note" id="catatan-jenis"></div>
-    <button type="submit" class="btn">Simpan</button>
+    <div class="savebar"><button type="submit" class="btn">Simpan setoran</button></div>
   </form>
 
-  <div class="btn-row no-print"><a class="btn sec sm" href="draft-belum-tersinkron.html">Draft belum tersinkron</a><a class="btn sec sm" href="dashboard-ustadz.html">Kembali</a></div>
+  <div class="btn-row no-print"><a class="btn sec sm" href="draft-belum-tersinkron.html">Draft belum tersinkron</a><a class="btn sec sm" id="btn-kembali" href="dashboard-ustadz.html">Kembali</a></div>
 </main>
-<nav class="nav" id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
 <script>
 const sesi = requireRole(['Ustadz', 'Admin']);
+if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document.getElementById('btn-kembali').href = h; document.getElementById('kembali-atas').href = h; }
         document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
 
         function toggleFieldAyat() {
@@ -96,7 +96,21 @@ const sesi = requireRole(['Ustadz', 'Admin']);
         }
 
         async function muatDaftarSantri() {
-            const { data } = await supabaseClient.from('santri').select('id, kode, nama').order('nama');
+            // Daftar santri disimpan di perangkat supaya tetap bisa dipilih saat offline
+            const kunciDaftar = 'daftar_santri_cache';
+            let data = null;
+            try {
+                if (navigator.onLine) {
+                    const hasil = await supabaseClient.from('santri').select('id, kode, nama').order('nama');
+                    if (!hasil.error && Array.isArray(hasil.data)) {
+                        data = hasil.data;
+                        try { localStorage.setItem(kunciDaftar, JSON.stringify(data)); } catch (e) {}
+                    }
+                }
+            } catch (e) {}
+            if (!data) {
+                try { data = JSON.parse(localStorage.getItem(kunciDaftar) || 'null'); } catch (e) { data = null; }
+            }
             const sel = document.getElementById('id_santri');
             sel.innerHTML = '<option value="">-- Pilih Santri --</option>';
             (data || []).forEach(s => {
@@ -112,12 +126,15 @@ const sesi = requireRole(['Ustadz', 'Admin']);
             const box = document.getElementById('posisi-terakhir');
             if (!id) { box.style.display = 'none'; return; }
 
+            if (!navigator.onLine) { box.style.display = 'none'; return; }
             const { data: z } = await supabaseClient.from('setoran').select('surah, ayat_mulai, ayat_selesai, tanggal')
                 .eq('id_santri', id).eq('jenis', 'Ziyadah').order('tanggal', { ascending: false }).limit(1);
             const { data: m } = await supabaseClient.from('setoran').select('surah, ayat_mulai, ayat_selesai, tanggal')
                 .eq('id_santri', id).eq('jenis', 'Murajaah').order('tanggal', { ascending: false }).limit(1);
 
-            const fmt = (row) => row && row.length > 0 ? `${row[0].surah} ayat ${row[0].ayat_mulai}-${row[0].ayat_selesai} (${row[0].tanggal})` : 'Belum ada data';
+            const fmt = (row) => row && row.length > 0
+                ? `${esc(row[0].surah)} ayat ${esc(row[0].ayat_mulai)}-${esc(row[0].ayat_selesai)} (${esc(row[0].tanggal)})`
+                : 'Belum ada data';
             box.innerHTML = `<strong>Posisi terakhir:</strong><br>Ziyadah: ${fmt(z)}<br>Murajaah: ${fmt(m)}`;
             box.style.display = 'block';
         }
@@ -127,9 +144,8 @@ const sesi = requireRole(['Ustadz', 'Admin']);
             el.textContent = teks; el.className = 'pesan ' + jenis; el.style.display = 'block';
         }
 
-        const KEY_ANTRIAN = 'antrian_setoran';
-        function ambilAntrian() { return JSON.parse(localStorage.getItem(KEY_ANTRIAN) || '[]'); }
-        function simpanAntrian(data) { localStorage.setItem(KEY_ANTRIAN, JSON.stringify(data)); }
+        function ambilAntrian() { return ambilAntrianAkun(sesi); }
+        function simpanAntrian(data) { simpanAntrianAkun(sesi, data); }
         function perbaruiBadge() {
             const antrian = ambilAntrian();
             const badge = document.getElementById('badge-draft');
@@ -170,7 +186,7 @@ const sesi = requireRole(['Ustadz', 'Admin']);
                 ayat_selesai: ujianSetengahJuz ? null : document.getElementById('ayat_selesai').value || null,
                 predikat: document.getElementById('predikat').value,
                 catatan: document.getElementById('catatan').value.trim() || null,
-                id_ustadz: sesi.id
+                id_ustadz: sesi.ustadzId
             };
 
             if (!navigator.onLine) {
@@ -304,7 +320,7 @@ formEl.addEventListener('reset', function () { setTimeout(function () { kembaliA
 
 // ---- syarat, progres juz, percobaan, dan riwayat untuk jenis ujian (dihitung dari catatan santri; tidak memblokir penyimpanan)
 let RIW = [];
-const JENIS_UJIAN = ['Tasmi', 'Sambung Ayat', 'Tebak Ayat', 'Ujian Setengah Juz'];
+const JENIS_UJIAN = ['Ujian Setengah Juz', 'Tasmi', 'Sambung Ayat', 'Tebak Ayat'];
 async function muatRiwayat(id) {
   const { data } = await supabaseClient.from('setoran').select('jenis,juz,predikat,tanggal').eq('id_santri', id);
   RIW = data || []; segarkanUjian();
@@ -324,7 +340,7 @@ function segarkanUjian() {
   if (j === 'Ujian Setengah Juz') html += '<div class="card" style="padding:12px 14px"><b>Checkpoint paralel</b><div class="small muted" style="margin-top:2px;line-height:1.5">Tanpa syarat. Berjalan di luar urutan Tasmi\' · Sambung Ayat · Tebak Ayat.</div></div>';
   else {
     const langkah = [['Ziyadah', adaZ > 0], ["Tasmi'", !!t], ['Sambung', !!s], ['Tebak', !!b]], cur = langkah.findIndex(x => !x[1]);
-    html += '<div class="card" style="padding:14px 16px"><div class="title">Progres Juz ' + esc(juz || '—') + '</div><div style="display:flex;margin-top:12px">' + langkah.map((x, i) => { const st = x[1] ? 'done' : i === cur ? 'cur' : 'pend', bg = { done: 'var(--p)', cur: 'var(--gd)', pend: '#E9EEEC' }[st], fg = st === 'pend' ? 'var(--mut)' : '#fff'; return '<div style="flex:1;text-align:center"><div style="width:30px;height:30px;border-radius:50%;background:' + bg + ';color:' + fg + ';margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">' + (st === 'done' ? ic('ok', 15) : i + 1) + '</div><div style="font-size:11px;margin-top:5px;font-weight:' + (st === 'cur' ? 800 : 600) + ';color:' + (st === 'pend' ? 'var(--mut)' : 'var(--ink)') + '">' + x[0] + '</div></div>'; }).join('') + '</div></div>';
+    html += '<div class="card" style="padding:14px 16px"><div class="title">Progres Juz ' + esc(juz || '—') + '</div><div style="display:flex;margin-top:12px">' + langkah.map((x, i) => { const st = x[1] ? 'done' : i === cur ? 'cur' : 'pend', bg = { done: 'var(--p)', cur: 'var(--gd)', pend: '#EFE7D6' }[st], fg = st === 'pend' ? 'var(--mut)' : '#fff'; return '<div style="flex:1;text-align:center"><div style="width:30px;height:30px;border-radius:50%;background:' + bg + ';color:' + fg + ';margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">' + (st === 'done' ? ic('ok', 15) : i + 1) + '</div><div style="font-size:11px;margin-top:5px;font-weight:' + (st === 'cur' ? 800 : 600) + ';color:' + (st === 'pend' ? 'var(--mut)' : 'var(--ink)') + '">' + x[0] + '</div></div>'; }).join('') + '</div></div>';
     let syarat = '';
     if (j === 'Tasmi') syarat = barisSyarat(adaZ > 0, adaZ > 0 ? 'Ziyadah Juz ' + esc(juz) + ' tercatat (' + adaZ + ' setoran)' : 'Belum ada catatan Ziyadah Juz ' + esc(juz || '—'));
     else {

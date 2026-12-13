@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#F7F2E8">
 <title>Kelola Ustadz</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
@@ -16,7 +16,7 @@
     <form id="form-tambah" class="stack">
       <label>Nama<input type="text" id="nama" required></label>
       <label>Username<input type="text" id="username" required></label>
-      <label>Password<input type="password" id="password" required></label>
+      <label>Password awal<input type="password" id="password" required></label>
       <label>Level<select id="level"><option value="Ustadz">Ustadz</option><option value="Admin">Admin</option></select></label>
       <button type="submit" class="btn">Tambah Akun</button>
     </form>
@@ -25,7 +25,6 @@
 </main>
 <nav class="nav" id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -42,18 +41,58 @@
         }
 
         async function muatDaftarUstadz() {
-            const { data } = await supabaseClient.from('ustadz').select('id, nama, username, level').order('nama');
+            const { data, error } = await supabaseClient.functions.invoke('manage-accounts', {
+                body: { action: 'list-ustadz' }
+            });
+            if (error || !data || data.error) {
+                tampilPesan('Gagal memuat akun: ' + (data && data.error ? data.error : error && error.message ? error.message : 'Respons server kosong.'), 'gagal');
+                return;
+            }
             const daftar = document.getElementById('tabel-ustadz');
-            daftar.innerHTML = (data || []).map(u => `<div class="lrow"><div class="av">${esc(inisial(u.nama))}</div><div><b>${esc(u.nama)}</b><small>${esc(u.username)}</small></div><span class="chip ${u.level === 'Admin' ? 'gd' : ''}">${esc(u.level)}</span><a class="hapus" onclick="nonaktifkan(${Number(u.id)})">Nonaktifkan</a></div>`).join('') || '<div class="empty">Belum ada akun.</div>';
+            daftar.innerHTML = (data.accounts || []).map(u => {
+                const profil = Array.isArray(u.app_profiles) ? u.app_profiles[0] : u.app_profiles;
+                const aktif = profil && profil.is_active;
+                return `<div class="lrow"><div class="av">${esc(inisial(u.nama))}</div><div><b>${esc(u.nama)}</b><small>${esc(u.username)} · ${aktif ? 'Aktif' : profil ? 'Nonaktif' : 'Belum login'}</small></div><span class="chip ${u.level === 'Admin' ? 'gd' : ''}">${esc(u.level)}</span><button type="button" class="hapus" style="background:none;border:0;padding:0;font:inherit" data-reset="${Number(u.id)}">Reset</button>${aktif ? `<button type="button" class="hapus" style="background:none;border:0;padding:0;font:inherit" data-disable="${Number(u.id)}">Nonaktifkan</button>` : ''}</div>`;
+            }).join('') || '<div class="empty">Belum ada akun.</div>';
         }
 
         async function nonaktifkan(id) {
             if (id === sesi.id) { tampilPesan('Tidak bisa menonaktifkan akun sendiri.', 'gagal'); return; }
             if (!confirm('Yakin nonaktifkan akun ini?')) return;
-            await supabaseClient.from('ustadz').delete().eq('id', id);
+            const { data, error } = await supabaseClient.functions.invoke('manage-accounts', {
+                body: { action: 'disable-ustadz', id }
+            });
+            if (error || !data || data.error) {
+                tampilPesan('Gagal menonaktifkan akun: ' + (data && data.error ? data.error : error && error.message ? error.message : 'Respons server kosong.'), 'gagal');
+                return;
+            }
             tampilPesan('Akun berhasil dinonaktifkan.', 'sukses');
-            muatDaftarUstadz();
+            await muatDaftarUstadz();
         }
+
+        async function resetPassword(id) {
+            const password = prompt('Masukkan password sementara baru (minimal 6 karakter).');
+            if (password === null) return;
+            if (password.length < 6) {
+                tampilPesan('Password sementara minimal 6 karakter.', 'gagal');
+                return;
+            }
+            const { data, error } = await supabaseClient.functions.invoke('manage-accounts', {
+                body: { action: 'reset-account', accountType: 'ustadz', identifier: String(id), password }
+            });
+            if (error || !data || data.error) {
+                tampilPesan('Gagal reset password: ' + (data && data.error ? data.error : error && error.message ? error.message : 'Respons server kosong.'), 'gagal');
+                return;
+            }
+            tampilPesan('Password sementara berhasil diatur. Berikan secara pribadi dan minta pengguna segera menggantinya.', 'sukses');
+        }
+
+        document.getElementById('tabel-ustadz').addEventListener('click', e => {
+            const reset = e.target.closest('[data-reset]');
+            const disable = e.target.closest('[data-disable]');
+            if (reset) resetPassword(Number(reset.dataset.reset));
+            else if (disable) nonaktifkan(Number(disable.dataset.disable));
+        });
 
         document.getElementById('form-tambah').addEventListener('submit', async function (e) {
             e.preventDefault();
@@ -62,21 +101,16 @@
             const password = document.getElementById('password').value;
             const level = document.getElementById('level').value;
 
-            const { data: cek } = await supabaseClient.from('ustadz').select('id').eq('username', username);
-            if (cek && cek.length > 0) {
-                tampilPesan('Username sudah dipakai, pilih username lain.', 'gagal');
-                return;
-            }
+            const { data, error } = await supabaseClient.functions.invoke('manage-accounts', {
+                body: { action: 'create-ustadz', nama, username, password, role: level }
+            });
 
-            const hash = await hashPassword(password);
-            const { error } = await supabaseClient.from('ustadz').insert({ nama, username, password: hash, level });
-
-            if (!error) {
+            if (!error && data && !data.error) {
                 tampilPesan(`Akun ${level} baru untuk ${nama} berhasil dibuat.`, 'sukses');
                 this.reset();
-                muatDaftarUstadz();
+                await muatDaftarUstadz();
             } else {
-                tampilPesan('Gagal membuat akun.', 'gagal');
+                tampilPesan('Gagal membuat akun: ' + (data && data.error ? data.error : error && error.message ? error.message : 'Respons server kosong.'), 'gagal');
             }
         });
 

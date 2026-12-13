@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#F7F2E8">
 <title>Mutabaah</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
@@ -114,18 +114,18 @@ function tampilBuku() {
     if (bulan === null) bulan = bln[0] || 'semua';
     const dalamBulan = bulan === 'semua' ? semuaMilik : semuaMilik.filter(r => r.tanggal.startsWith(bulan));
     const baris = dalamBulan.filter(r => r.jenis === tab).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
-    const chipBulan = bln.slice(0, 3).map(b => '<button type="button" class="chip ' + (bulan === b ? 'on' : '') + '" data-bulan="' + b + '">' + NAMA_BULAN[+b.slice(5) - 1] + ' ' + b.slice(0, 4) + '</button>').join('')
+    const chipBulan = bln.slice(0, 3).map(b => '<button type="button" class="chip ' + (bulan === b ? 'on' : '') + '" data-bulan="' + esc(b) + '">' + esc(NAMA_BULAN[+b.slice(5) - 1]) + ' ' + esc(b.slice(0, 4)) + '</button>').join('')
         + '<button type="button" class="chip ' + (bulan === 'semua' ? 'on' : '') + '" data-bulan="semua">Semua</button>';
     const ent = baris.map(r => {
         const hari = HARI[new Date(r.tanggal + 'T00:00:00').getDay()], u = r.predikat !== 'Lulus';
         const lokasi = r.surah ? esc(r.surah) + ' ' + esc(r.ayat_mulai) + '–' + esc(r.ayat_selesai) : '—';
-        return '<div class="ent"><div class="dt"><b>' + r.tanggal.slice(8, 10) + '</b><span>' + hari + '</span></div><div class="bd"><div class="l1"><div><b>' + lokasi + '</b> <em>' + (r.juz ? '· Juz ' + esc(r.juz) : '') + '</em></div><span class="nil ' + (u ? 'u' : '') + '">' + (u ? 'U' : 'L') + '</span></div>' + (r.catatan ? '<q>' + esc(r.catatan) + '</q>' : '') + (r.ustadz && r.ustadz.nama ? '<div class="paraf">Paraf: ' + esc(r.ustadz.nama) + '</div>' : '') + '</div></div>';
+        return '<div class="ent"><div class="dt"><b>' + esc(r.tanggal.slice(8, 10)) + '</b><span>' + hari + '</span></div><div class="bd"><div class="l1"><div><b>' + lokasi + '</b> <em>' + (r.juz ? '· Juz ' + esc(r.juz) : '') + '</em></div><span class="nil ' + (u ? 'u' : '') + '">' + (u ? 'U' : 'L') + '</span></div>' + (r.catatan ? '<q>' + esc(r.catatan) + '</q>' : '') + (r.ustadz && r.ustadz.nama ? '<div class="paraf">Paraf: ' + esc(r.ustadz.nama) + '</div>' : '') + '</div></div>';
     }).join('') || '<div class="empty">Belum ada catatan ' + tab + ' pada periode ini.</div>';
     const aksi = sesi.role === 'Admin' ? '<div class="btn-row no-print"><button type="button" class="btn sm" onclick="window.print()"><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="window.print()">Cetak</button></div><div class="small muted no-print">Ekspor PDF dan cetak hanya untuk Admin.</div>' : '';
     document.getElementById('isi').innerHTML =
         '<div class="chips no-print">' + chipBulan + '</div>' +
         '<div><div class="tabs no-print"><button type="button" data-tab="Ziyadah" class="' + (tab === 'Ziyadah' ? 'on' : '') + '">Ziyadah</button><button type="button" data-tab="Murajaah" class="' + (tab === 'Murajaah' ? 'on' : '') + '">Murajaah</button></div>' +
-        '<div class="paper"><div class="paper-h"><b>BUKU MUTABA\'AH TAHFIDZ</b><span>' + esc(nama) + (kode ? ' · ' + esc(kode) : '') + ' · ' + (bulan === 'semua' ? 'Semua periode' : NAMA_BULAN[+bulan.slice(5) - 1] + ' ' + bulan.slice(0, 4)) + '</span></div>' + ent +
+        '<div class="paper"><div class="paper-h"><b>BUKU MUTABA\'AH TAHFIDZ</b><span>' + esc(nama) + (kode ? ' · ' + esc(kode) : '') + ' · ' + (bulan === 'semua' ? 'Semua periode' : esc(NAMA_BULAN[+bulan.slice(5) - 1]) + ' ' + esc(bulan.slice(0, 4))) + '</span></div>' + ent +
         '<div class="paper-f"><span>Ziyadah ' + ringkas(dalamBulan, 'Ziyadah') + '</span><span>Murajaah ' + ringkas(dalamBulan, 'Murajaah') + '</span></div></div></div>' + aksi;
     hiasHalaman();
 }

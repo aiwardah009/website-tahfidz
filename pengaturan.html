@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#F7F2E8">
 <title>Pengaturan</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
@@ -25,7 +25,6 @@
 </main>
 <nav class="nav" id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -48,7 +47,7 @@ document.getElementById('kartu-batas').addEventListener('click', e => {
 });
 document.getElementById('simpan').addEventListener('click', async () => {
     for (const j of ['Ziyadah', 'Murajaah']) if (nilai[j].merah <= nilai[j].peringatan) { tampilPesan('Batas merah ' + j + ' harus lebih besar dari batas peringatan.', 'gagal'); return; }
-    const baris = ['Ziyadah', 'Murajaah'].map(j => ({ jenis: j, batas_peringatan: nilai[j].peringatan, batas_merah: nilai[j].merah, updated_by: sesi.id, updated_at: new Date().toISOString() }));
+    const baris = ['Ziyadah', 'Murajaah'].map(j => ({ jenis: j, batas_peringatan: nilai[j].peringatan, batas_merah: nilai[j].merah, updated_by: sesi.ustadzId, updated_at: new Date().toISOString() }));
     const { error } = await supabaseClient.from('pengaturan').upsert(baris, { onConflict: 'jenis' });
     if (!error) tampilPesan('Pengaturan tersimpan.', 'sukses');
     else tampilPesan('Gagal menyimpan. Pastikan sql/migrasi_v3.sql sudah dijalankan di Supabase.', 'gagal');

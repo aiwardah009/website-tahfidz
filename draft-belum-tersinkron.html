@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#F7F2E8">
 <title>Draft Belum Tersinkron</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
@@ -14,27 +14,23 @@
 <main class="wrap">
   <p class="pesan" id="status-sinkron-draft" role="status" aria-live="polite"></p>
   <div id="daftar-draft" class="stack"></div>
-  <button class="btn" id="btn-sinkron"><span data-ic="sync"></span>Coba Sinkron Sekarang</button>
+  <button class="btn" id="btn-sinkron">Coba Sinkron Sekarang</button>
   <a class="btn sec sm no-print" href="input-setoran.html">Kembali ke Catat Setoran</a>
 </main>
 <nav class="nav" id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
 <script>
 
-        requireRole(['Ustadz', 'Admin']);
+        const sesi = requireRole(['Ustadz', 'Admin']);
         renderNav('input-setoran.html');
         hiasHalaman();
 
         let sedangSinkron = false;
         function ambilDraft() {
-            const raw = localStorage.getItem('antrian_setoran') || '[]';
-            const antrian = JSON.parse(raw);
-            if (!Array.isArray(antrian)) throw new Error('Format draft lokal tidak valid.');
-            return antrian;
+            return ambilAntrianAkun(sesi);
         }
         function tampilStatusSinkron(teks, jenis) {
             const status = document.getElementById('status-sinkron-draft');
@@ -115,7 +111,7 @@
                     kegagalan = error.message || 'Terjadi kesalahan saat menghubungi server.';
                 }
             }
-            localStorage.setItem('antrian_setoran', JSON.stringify(sisa));
+            simpanAntrianAkun(sesi, sisa);
             tampilkanDraft();
             if (kegagalan) {
                 tampilStatusSinkron('Sebagian draft belum terkirim (' + sisa.length + ' tersisa): ' + kegagalan, 'gagal');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#F7F2E8">
 <title>Profil Santri</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
@@ -19,7 +19,6 @@
 </main>
 <nav class="nav" id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -27,10 +26,10 @@
 <script>
 
         const sesi = requireRole('Santri');
-        renderNav('dashboard-santri.html');
+        renderNav('profil-santri.html');
 
         async function muatProfil() {
-            const { data: santri } = await supabaseClient.from('santri').select('*').eq('id', sesi.id).single();
+            const { data: santri } = await supabaseClient.from('santri').select('id,kode,nama,kelompok,kelas,halaqoh,status').eq('id', sesi.id).single();
             document.getElementById('nama-santri').textContent = santri.nama;
             document.getElementById('info-dasar').textContent = `Kelompok ${santri.kelompok} — Kelas ${santri.kelas || '-'}`;
 
@@ -38,7 +37,9 @@
 
             const terakhir = (jenis) => {
                 const list = (semuaSetoran || []).filter(s => s.jenis === jenis).sort((a,b) => b.tanggal.localeCompare(a.tanggal));
-                return list.length > 0 ? `${list[0].surah} ayat ${list[0].ayat_mulai}-${list[0].ayat_selesai} (${list[0].tanggal})` : 'Belum ada data';
+                return list.length > 0
+                    ? `${esc(list[0].surah)} ayat ${esc(list[0].ayat_mulai)}-${esc(list[0].ayat_selesai)} (${esc(list[0].tanggal)})`
+                    : 'Belum ada data';
             };
             document.getElementById('posisi-terakhir').innerHTML =
                 `<strong>Posisi Terakhir</strong><br>Ziyadah: ${terakhir('Ziyadah')}<br>Murajaah: ${terakhir('Murajaah')}`;
@@ -56,8 +57,8 @@
                 data: {
                     labels: labelBulan,
                     datasets: [
-                        { label: 'Ziyadah', data: labelBulan.map(b => perBulan[b].Ziyadah), backgroundColor: '#0F5C4D' },
-                        { label: 'Murajaah', data: labelBulan.map(b => perBulan[b].Murajaah), backgroundColor: '#C9962B' }
+                        { label: 'Ziyadah', data: labelBulan.map(b => perBulan[b].Ziyadah), backgroundColor: '#1D4D3E' },
+                        { label: 'Murajaah', data: labelBulan.map(b => perBulan[b].Murajaah), backgroundColor: '#B8862B' }
                     ]
                 },
                 options: { plugins: { title: { display: true, text: 'Jumlah Setoran per Bulan' } } }
@@ -68,7 +69,7 @@
             (semuaSetoran || []).forEach(s => jumlahPredikat[s.predikat]++);
             new Chart(document.getElementById('grafikPredikat'), {
                 type: 'pie',
-                data: { labels: ['Lulus', 'Ulang'], datasets: [{ data: [jumlahPredikat.Lulus, jumlahPredikat.Ulang], backgroundColor: ['#0F5C4D', '#B42318'] }] },
+                data: { labels: ['Lulus', 'Ulang'], datasets: [{ data: [jumlahPredikat.Lulus, jumlahPredikat.Ulang], backgroundColor: ['#1D4D3E', '#B63A2B'] }] },
                 options: { plugins: { title: { display: true, text: 'Perbandingan Predikat' } } }
             });
         }

@@ -3,126 +3,1588 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#F7F2E8">
+
 <title>Kelola Santri</title>
+
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
+
+<style>
+/* =================================
+   PENYESUAIAN TAMPILAN
+   Tetap mengikuti css_frontend.css
+================================= */
+
+#tabel-santri {
+    overflow: hidden;
+}
+
+.santri-item {
+    padding: 13px 14px;
+    border-bottom: 1px solid rgba(23,77,62,.09);
+}
+
+.santri-item:last-child {
+    border-bottom: none;
+}
+
+.santri-item .lrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    border-radius: 12px;
+    padding: 5px;
+    transition: background .2s;
+}
+
+.santri-item .lrow:hover {
+    background: rgba(23,77,62,.05);
+}
+
+.santri-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.santri-info b {
+    display: block;
+    color: #174D3E;
+    overflow-wrap: anywhere;
+}
+
+.santri-info small {
+    display: block;
+    margin-top: 4px;
+    line-height: 1.6;
+    color: #777;
+}
+
+.santri-aksi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 9px 0 0 55px;
+}
+
+.santri-aksi .chip {
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.form-kontak {
+    margin: 10px 0 0 55px;
+    padding: 13px;
+    background: rgba(23,77,62,.045);
+    border-radius: 12px;
+}
+
+.form-kontak[style*="display: none"] {
+    display: none !important;
+}
+
+.profil-dialog,
+.reset-dialog {
+    border: none;
+    padding: 0;
+    width: min(650px, calc(100% - 24px));
+    max-width: 650px;
+    max-height: 90vh;
+    border-radius: 20px;
+    background: #F7F2E8;
+    color: #174D3E;
+    overflow: auto;
+}
+
+.profil-dialog::backdrop,
+.reset-dialog::backdrop {
+    background: rgba(10,30,24,.65);
+    backdrop-filter: blur(3px);
+}
+
+.profil-card {
+    margin: 0;
+    padding: 18px;
+    overflow: visible;
+    background: #F7F2E8;
+    box-shadow: none;
+}
+
+.profil-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.profil-header h2 {
+    margin: 0;
+}
+
+.profil-identitas {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    border-radius: 16px;
+    background: white;
+    border: 1px solid rgba(23,77,62,.08);
+}
+
+.profil-avatar {
+    width: 68px;
+    height: 68px;
+    min-width: 68px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #EDE3C5;
+    color: #8A6823;
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.profil-identitas h2 {
+    margin: 0 0 5px;
+    color: #174D3E;
+    overflow-wrap: anywhere;
+}
+
+.profil-identitas p {
+    margin: 0 0 8px;
+}
+
+.profil-section-title {
+    margin: 8px 0 0;
+    font-size: 16px;
+    color: #174D3E;
+}
+
+.profil-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+}
+
+.profil-grid > div {
+    background: white;
+    padding: 14px;
+    border-radius: 12px;
+    min-width: 0;
+    border: 1px solid rgba(23,77,62,.07);
+}
+
+.profil-grid small,
+.profil-grid b {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.profil-grid small {
+    color: #888;
+    margin-bottom: 6px;
+    font-size: 12px;
+}
+
+.profil-grid b {
+    color: #174D3E;
+    font-size: 14px;
+}
+
+.profil-dialog .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profil-dialog a {
+    text-decoration: none;
+}
+
+.profil-stat {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 9px;
+}
+
+.profil-stat .card {
+    min-width: 0;
+    text-align: center;
+    padding: 13px 7px;
+}
+
+.profil-stat strong {
+    display: block;
+    font-size: 22px;
+    color: #174D3E;
+}
+
+.profil-stat .l {
+    font-size: 12px;
+}
+
+.profil-riwayat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: white;
+    border-radius: 12px;
+    padding: 13px;
+    border: 1px solid rgba(23,77,62,.08);
+}
+
+.riwayat-kiri {
+    min-width: 0;
+}
+
+.riwayat-kiri b {
+    display: block;
+    color: #174D3E;
+}
+
+.riwayat-kiri small {
+    color: #888;
+    display: block;
+    margin-top: 4px;
+}
+
+.profil-kosong {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    color: #888;
+}
+
+.reset-form {
+    padding: 20px;
+    margin: 0;
+    background: #F7F2E8;
+    box-shadow: none;
+}
+
+.reset-title {
+    margin: 0 0 5px;
+    color: #174D3E;
+}
+
+.reset-show {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.reset-show input {
+    width: auto;
+}
+
+.santri-keterangan {
+    margin: 0;
+    padding: 12px 15px;
+    color: #777;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+@media(max-width:480px) {
+    .profil-dialog {
+        width: calc(100% - 16px);
+        max-height: 92vh;
+        border-radius: 16px;
+    }
+
+    .profil-card {
+        padding: 13px;
+    }
+
+    .profil-identitas {
+        padding: 13px;
+        gap: 12px;
+    }
+
+    .profil-avatar {
+        width: 55px;
+        height: 55px;
+        min-width: 55px;
+        font-size: 19px;
+    }
+
+    .profil-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .santri-aksi,
+    .form-kontak {
+        margin-left: 0;
+        padding-left: 0;
+    }
+
+    .santri-item {
+        padding: 11px;
+    }
+
+    .profil-stat {
+        gap: 6px;
+    }
+
+    .profil-stat strong {
+        font-size: 19px;
+    }
+}
+</style>
 </head>
+
 <body>
-<header class="hero" data-sky><div class="hero-in"><div class="eyebrow">Admin</div><h1>Laporan Data Santri</h1><div class="hero-sub" id="hero-sub"></div></div></header>
+
+<header class="hero" data-sky>
+    <div class="hero-in">
+        <div class="eyebrow">Admin</div>
+        <h1>Laporan Data Santri</h1>
+        <div class="hero-sub" id="hero-sub">Memuat data santri...</div>
+    </div>
+</header>
+
 <main class="wrap">
-  <p class="pesan" id="pesan"></p>
-  <div class="chips no-print" id="saring"><button type="button" class="chip on" data-f="Semua">Semua</button><button type="button" class="chip" data-f="Sore">Sore</button><button type="button" class="chip" data-f="Malam">Malam</button><button type="button" class="chip" data-f="Aktif">Aktif</button></div>
-  <section class="trio">
-    <div class="card kpi"><div class="ico" data-ic="users"></div><strong id="k-total">—</strong><span class="l">Total</span></div>
-    <div class="card kpi"><div class="ico" data-ic="plus"></div><strong id="k-aktif">—</strong><span class="l">Aktif</span></div>
-    <div class="card kpi"><div class="ico gd" data-ic="sync"></div><strong id="k-non">—</strong><span class="l">Nonaktif</span></div>
-  </section>
-  <div class="card tight" id="tabel-santri"></div>
-  <div class="small muted">Kolom ekspor: kode, nama, kelompok, kelas, status.</div>
-  <div class="btn-row no-print"><button type="button" class="btn sm" onclick="window.print()"><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="unduhCSV()">Ekspor CSV</button></div>
-  <details class="card no-print"><summary>Tambah santri baru</summary>
-    <form id="form-tambah" class="stack">
-      <label>Nama<input type="text" id="nama" required></label>
-      <div class="row2"><label>Kelompok<select id="kelompok"><option value="Sore">Sore</option><option value="Malam">Malam</option></select></label><label>Kelas<input type="text" id="kelas"></label></div>
-      <input type="hidden" id="halaqoh">
-      <label>Buat akun login? (opsional)<select id="buat_akun" onchange="document.getElementById('bagian-akun').style.display = this.value === 'ya' ? 'block' : 'none'"><option value="tidak">Tidak</option><option value="ya">Ya</option></select></label>
-      <div id="bagian-akun" style="display:none"><div class="stack"><label>Username<input type="text" id="username"></label><label>Password awal<input type="password" id="password"></label></div></div>
-      <button type="submit" class="btn">Tambah Santri</button>
-    </form>
-  </details>
-  <details class="card no-print"><summary>Reset password santri</summary>
-    <form id="form-reset" class="stack">
-      <label>Kode santri (contoh: SAN-0001)<input type="text" id="kode_reset" required></label>
-      <label>Password baru<input type="password" id="password_baru" required></label>
-      <button type="submit" class="btn">Reset Password</button>
-    </form>
-  </details>
+
+    <p class="pesan" id="pesan"></p>
+
+    <!-- FILTER -->
+    <div class="chips no-print" id="saring">
+        <button type="button" class="chip on" data-f="Semua">Semua</button>
+        <button type="button" class="chip" data-f="Sore">Sore</button>
+        <button type="button" class="chip" data-f="Malam">Malam</button>
+        <button type="button" class="chip" data-f="Aktif">Aktif</button>
+    </div>
+
+    <!-- STATISTIK -->
+    <section class="trio">
+        <div class="card kpi">
+            <div class="ico" data-ic="users"></div>
+            <strong id="k-total">—</strong>
+            <span class="l">Total Santri</span>
+        </div>
+
+        <div class="card kpi">
+            <div class="ico" data-ic="plus"></div>
+            <strong id="k-aktif">—</strong>
+            <span class="l">Santri Aktif</span>
+        </div>
+
+        <div class="card kpi">
+            <div class="ico gd" data-ic="sync"></div>
+            <strong id="k-non">—</strong>
+            <span class="l">Nonaktif</span>
+        </div>
+    </section>
+
+    <!-- DAFTAR SANTRI -->
+    <section class="card tight" id="tabel-santri">
+        <div class="profil-kosong">Memuat daftar santri...</div>
+    </section>
+
+    <p class="santri-keterangan">
+        Klik nama atau kartu santri untuk melihat profil dan riwayat setoran.
+    </p>
+
+    <!-- EKSPOR -->
+    <div class="btn-row no-print">
+        <button type="button" class="btn sm" onclick="window.print()">
+            <span data-ic="dl"></span>
+            Ekspor PDF
+        </button>
+
+        <button type="button" class="btn sec sm" onclick="unduhCSV()">
+            Ekspor CSV
+        </button>
+    </div>
+
+    <!-- TAMBAH SANTRI -->
+    <details class="card no-print">
+        <summary>Tambah santri baru</summary>
+
+        <form id="form-tambah" class="stack">
+
+            <label>
+                Nama Santri
+                <input type="text" id="nama" required>
+            </label>
+
+            <div class="row2">
+                <label>
+                    Kelompok
+                    <select id="kelompok">
+                        <option value="Sore">Sore</option>
+                        <option value="Malam">Malam</option>
+                    </select>
+                </label>
+
+                <label>
+                    Kelas
+                    <input type="text" id="kelas">
+                </label>
+            </div>
+
+            <input type="hidden" id="halaqoh">
+
+            <div class="row2">
+                <label>
+                    WhatsApp Santri
+                    <input type="tel" id="wa_santri"
+                           placeholder="08xxxxxxxxxx">
+                </label>
+
+                <label>
+                    WhatsApp Wali
+                    <input type="tel" id="wa_wali"
+                           placeholder="08xxxxxxxxxx">
+                </label>
+            </div>
+
+            <label>
+                Buat akun login?
+                <select id="buat_akun">
+                    <option value="tidak">Tidak</option>
+                    <option value="ya">Ya</option>
+                </select>
+            </label>
+
+            <div id="bagian-akun" style="display:none">
+                <div class="stack">
+                    <label>
+                        Username
+                        <input type="text" id="username"
+                               autocomplete="off">
+                    </label>
+
+                    <label>
+                        Password Awal
+                        <input type="password" id="password"
+                               autocomplete="new-password">
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn" id="tombol-tambah">
+                Tambah Santri
+            </button>
+        </form>
+    </details>
+
 </main>
+
+<!-- =================================
+     DIALOG PROFIL SANTRI
+================================= -->
+
+<dialog id="dialog-profil" class="profil-dialog">
+
+    <div class="card stack profil-card">
+
+        <div class="profil-header">
+            <h2>Profil Santri</h2>
+
+            <button type="button" class="btn sec sm"
+                    id="tutup-profil">
+                Tutup ✕
+            </button>
+        </div>
+
+        <!-- IDENTITAS -->
+        <div class="profil-identitas">
+
+            <div class="profil-avatar" id="profil-avatar">S</div>
+
+            <div>
+                <h2 id="profil-nama">Nama Santri</h2>
+                <p class="muted small" id="profil-kode"></p>
+                <span class="chip" id="profil-status">-</span>
+            </div>
+
+        </div>
+
+        <!-- INFORMASI -->
+        <h3 class="profil-section-title">Informasi Santri</h3>
+
+        <div class="profil-grid">
+
+            <div>
+                <small>Kelompok</small>
+                <b id="profil-kelompok">-</b>
+            </div>
+
+            <div>
+                <small>Kelas</small>
+                <b id="profil-kelas">-</b>
+            </div>
+
+            <div>
+                <small>Halaqoh</small>
+                <b id="profil-halaqoh">-</b>
+            </div>
+
+            <div>
+                <small>WhatsApp Santri</small>
+                <b id="profil-wa-santri">-</b>
+            </div>
+
+            <div>
+                <small>WhatsApp Wali</small>
+                <b id="profil-wa-wali">-</b>
+            </div>
+
+        </div>
+
+        <!-- WHATSAPP -->
+        <div class="btn-row">
+
+            <a class="btn sm" id="profil-chat-santri"
+               href="#" target="_blank" rel="noopener"
+               style="display:none">
+                Chat WA Santri
+            </a>
+
+            <a class="btn sec sm" id="profil-chat-wali"
+               href="#" target="_blank" rel="noopener"
+               style="display:none">
+                Chat WA Wali
+            </a>
+
+        </div>
+
+        <hr>
+
+        <!-- STATISTIK SETORAN -->
+        <h3 class="profil-section-title">Riwayat Setoran Hafalan</h3>
+
+        <div class="profil-stat">
+
+            <div class="card kpi">
+                <strong id="profil-total-setoran">0</strong>
+                <span class="l">Total</span>
+            </div>
+
+            <div class="card kpi">
+                <strong id="profil-ziyadah">0</strong>
+                <span class="l">Ziyadah</span>
+            </div>
+
+            <div class="card kpi">
+                <strong id="profil-murajaah">0</strong>
+                <span class="l">Murajaah</span>
+            </div>
+
+        </div>
+
+        <!-- DAFTAR RIWAYAT -->
+        <h3 class="profil-section-title">Daftar Riwayat</h3>
+
+        <div id="profil-riwayat" class="stack">
+            <p class="muted">Belum ada riwayat.</p>
+        </div>
+
+        <p class="pesan" id="profil-pesan"></p>
+
+    </div>
+</dialog>
+
+<!-- =================================
+     DIALOG RESET PASSWORD
+================================= -->
+
+<dialog id="dialog-reset-password" class="reset-dialog"
+        aria-labelledby="judul-reset-password">
+
+    <form id="form-reset-password" class="card stack reset-form">
+
+        <div>
+            <h2 class="reset-title" id="judul-reset-password">
+                Atur Password Sementara
+            </h2>
+
+            <p class="small muted" id="nama-santri-reset"></p>
+        </div>
+
+        <input type="hidden" id="id-santri-reset">
+
+        <label for="password-reset">
+            Password Sementara
+            <input type="password" id="password-reset"
+                   minlength="6" required
+                   autocomplete="new-password"
+                   placeholder="Minimal 6 karakter">
+        </label>
+
+        <label class="reset-show">
+            <input type="checkbox" id="tampilkan-password-reset">
+            Tampilkan password
+        </label>
+
+        <div class="note">
+            Sampaikan password ini secara pribadi kepada santri.
+            Minta santri menggantinya setelah berhasil masuk.
+        </div>
+
+        <p class="pesan" id="pesan-reset"
+           role="status" aria-live="polite"></p>
+
+        <div class="btn-row">
+
+            <button type="button" class="btn sec sm"
+                    id="batal-reset-password">
+                Batal
+            </button>
+
+            <button type="submit" class="btn sm"
+                    id="simpan-reset-password">
+                Atur Password
+            </button>
+
+        </div>
+
+    </form>
+</dialog>
+
 <nav class="nav" id="nav"></nav>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/pengaturan.js"></script>
 <script src="js/realtime.js"></script>
+
 <script>
+requireRole('Admin');
+renderNav('kelola-santri.html');
 
-        requireRole('Admin');
-        renderNav('kelola-santri.html');
+/* =================================
+   PESAN NOTIFIKASI
+================================= */
 
-        function tampilPesan(teks, jenis) {
-            const el = document.getElementById('pesan');
-            el.textContent = teks; el.className = 'pesan ' + jenis; el.style.display = 'block';
+function tampilPesan(teks, jenis) {
+    const el = document.getElementById('pesan');
+
+    el.textContent = teks;
+    el.className = 'pesan ' + jenis;
+    el.style.display = 'block';
+}
+
+function tampilPesanReset(teks, jenis) {
+    const el = document.getElementById('pesan-reset');
+
+    el.textContent = teks;
+    el.className = 'pesan ' + jenis;
+    el.style.display = 'block';
+}
+
+/* =================================
+   DATA SANTRI
+================================= */
+
+let DATA = [];
+let saring = 'Semua';
+let TANDA = {};
+
+async function muatDaftarSantri() {
+
+    const tabel = document.getElementById('tabel-santri');
+
+    const { data, error } = await supabaseClient
+        .from('santri')
+        .select(`
+            id,
+            kode,
+            nama,
+            kelompok,
+            kelas,
+            halaqoh,
+            status,
+            wa_santri,
+            wa_wali
+        `)
+        .order('nama');
+
+    if (error) {
+        tampilPesan(
+            'Gagal memuat data santri: ' + error.message,
+            'gagal'
+        );
+
+        tabel.innerHTML =
+            '<div class="profil-kosong">Gagal memuat data santri.</div>';
+
+        console.error(error);
+        return;
+    }
+
+    DATA = data || [];
+
+    tampilDaftar();
+}
+
+/* =================================
+   TAMPILKAN DAFTAR SANTRI
+================================= */
+
+function tampilDaftar() {
+
+    const aktif = DATA.filter(
+        s => s.status === 'Aktif'
+    ).length;
+
+    document.getElementById('hero-sub').textContent =
+        aktif + ' santri aktif';
+
+    document.getElementById('k-total').textContent =
+        DATA.length;
+
+    document.getElementById('k-aktif').textContent =
+        aktif;
+
+    document.getElementById('k-non').textContent =
+        DATA.length - aktif;
+
+    const lihat = DATA.filter(s => {
+
+        if (saring === 'Semua') return true;
+
+        if (saring === 'Aktif') {
+            return s.status === 'Aktif';
         }
 
-        let DATA = [], saring = 'Semua', TANDA = {};
-        async function muatDaftarSantri() {
-            const { data } = await supabaseClient.from('santri').select('kode, nama, kelompok, kelas, halaqoh, status').order('nama');
-            DATA = data || [];
-            tampilDaftar();
-        }
-        function tampilDaftar() {
-            const aktif = DATA.filter(s => s.status === 'Aktif').length;
-            document.getElementById('hero-sub').textContent = aktif + ' santri aktif';
-            document.getElementById('k-total').textContent = DATA.length;
-            document.getElementById('k-aktif').textContent = aktif;
-            document.getElementById('k-non').textContent = DATA.length - aktif;
-            const lihat = DATA.filter(s => saring === 'Semua' || (saring === 'Aktif' ? s.status === 'Aktif' : s.kelompok === saring));
-            document.querySelectorAll('#saring .chip').forEach(c => c.classList.toggle('on', c.dataset.f === saring));
-            document.getElementById('tabel-santri').innerHTML = lihat.map(s => `<div class="lrow"><div class="av ${TANDA[s.kode] && TANDA[s.kode].level === 'merah' ? 'rs' : ''}">${esc(inisial(s.nama))}</div><div><b>${esc(s.nama)}</b><small>${esc(s.kode)} · ${esc(s.kelompok)} · Kelas ${esc(s.kelas || '-')}${TANDA[s.kode] ? '<br>' + esc(teksTanda(TANDA[s.kode])) : ''}</small></div>${TANDA[s.kode] ? '<span class="chip ' + (TANDA[s.kode].level === 'merah' ? 'rs' : 'gd') + '">' + (TANDA[s.kode].level === 'merah' ? 'Merah' : 'Peringatan') + '</span>' : '<span class="chip ' + (s.status === 'Aktif' ? '' : 'gd') + '">' + esc(s.status) + '</span>'}</div>`).join('') || '<div class="empty">Tidak ada santri.</div>';
-        }
-        document.getElementById('saring').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { saring = c.dataset.f; tampilDaftar(); } });
-        function unduhCSV() {
-            const baris = [['Kode', 'Nama', 'Kelompok', 'Kelas', 'Status']].concat(DATA.map(s => [s.kode, s.nama, s.kelompok, s.kelas || '', s.status]));
-            const csv = baris.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
-            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'data-santri.csv'; a.click();
-        }
+        return s.kelompok === saring;
+    });
 
-        document.getElementById('form-tambah').addEventListener('submit', async function (e) {
-            e.preventDefault();
-            const payload = {
-                nama: document.getElementById('nama').value.trim(),
-                kelompok: document.getElementById('kelompok').value,
-                kelas: document.getElementById('kelas').value.trim(),
-                halaqoh: document.getElementById('halaqoh').value.trim(),
-                status: 'Aktif'
-            };
-
-            if (document.getElementById('buat_akun').value === 'ya') {
-                payload.username = document.getElementById('username').value.trim();
-                payload.password = await hashPassword(document.getElementById('password').value);
-            }
-
-            const { error } = await supabaseClient.from('santri').insert(payload);
-            if (!error) {
-                tampilPesan(`Santri ${payload.nama} berhasil ditambahkan.`, 'sukses');
-                this.reset();
-                document.getElementById('bagian-akun').style.display = 'none';
-                muatDaftarSantri();
-            } else {
-                tampilPesan('Gagal menambahkan santri: ' + error.message, 'gagal');
-            }
+    document.querySelectorAll('#saring .chip')
+        .forEach(c => {
+            c.classList.toggle(
+                'on',
+                c.dataset.f === saring
+            );
         });
 
-        document.getElementById('form-reset').addEventListener('submit', async function (e) {
-            e.preventDefault();
-            const kode = document.getElementById('kode_reset').value.trim();
-            const passBaru = document.getElementById('password_baru').value;
-            const hash = await hashPassword(passBaru);
+    document.getElementById('tabel-santri').innerHTML =
 
-            const { error } = await supabaseClient.from('santri').update({ password: hash }).eq('kode', kode);
-            if (!error) {
-                tampilPesan(`Password santri ${kode} berhasil direset.`, 'sukses');
-                this.reset();
-            } else {
-                tampilPesan('Gagal reset password. Pastikan kode santri benar.', 'gagal');
-            }
-        });
+        lihat.map(s => {
 
-        muatDaftarSantri();
-        muatTanda().then(t => { TANDA = petaTanda(t.daftar); tampilDaftar(); }).catch(() => {});
-    </script>
+            const tanda = TANDA[s.kode];
+
+            return `
+
+            <div class="santri-item">
+
+                <div class="lrow"
+                     data-profil="${esc(String(s.id))}"
+                     title="Klik untuk melihat profil santri">
+
+                    <div class="av ${
+                        tanda && tanda.level === 'merah'
+                        ? 'rs'
+                        : ''
+                    }">
+                        ${esc(inisial(s.nama))}
+                    </div>
+
+                    <div class="santri-info">
+
+                        <b>${esc(s.nama || '-')}</b>
+
+                        <small>
+                            ${esc(s.kode || 'Tanpa kode')}
+                            · ${esc(s.kelompok || '-')}
+                            · Kelas ${esc(s.kelas || '-')}
+                            ${
+                                tanda
+                                ? '<br>' + esc(teksTanda(tanda))
+                                : ''
+                            }
+                        </small>
+
+                    </div>
+
+                    <span class="chip ${
+                        tanda
+                        ? (tanda.level === 'merah' ? 'rs' : 'gd')
+                        : (s.status === 'Aktif' ? '' : 'gd')
+                    }">
+
+                        ${
+                            tanda
+                            ? (
+                                tanda.level === 'merah'
+                                ? 'Merah'
+                                : 'Peringatan'
+                              )
+                            : esc(s.status || '-')
+                        }
+
+                    </span>
+
+                </div>
+
+                <div class="santri-aksi">
+
+                    <button type="button"
+                            class="chip"
+                            data-kontak="${esc(String(s.id))}">
+                        Ubah Kontak
+                    </button>
+
+                    <button type="button"
+                            class="chip rs"
+                            data-reset-password="${esc(String(s.id))}"
+                            data-nama="${esc(s.nama || '')}">
+                        Reset Password
+                    </button>
+
+                </div>
+
+                <form class="stack form-kontak"
+                      data-form-kontak="${esc(String(s.id))}"
+                      style="display:none">
+
+                    <div class="row2">
+
+                        <label>
+                            WhatsApp Santri
+                            <input type="tel"
+                                   name="wa_santri"
+                                   value="${esc(s.wa_santri || '')}"
+                                   placeholder="08xxxxxxxxxx">
+                        </label>
+
+                        <label>
+                            WhatsApp Wali
+                            <input type="tel"
+                                   name="wa_wali"
+                                   value="${esc(s.wa_wali || '')}"
+                                   placeholder="08xxxxxxxxxx">
+                        </label>
+
+                    </div>
+
+                    <button type="submit" class="btn sec sm">
+                        Simpan Kontak
+                    </button>
+
+                </form>
+
+            </div>
+
+            `;
+
+        }).join('') ||
+
+        '<div class="empty">Tidak ada santri.</div>';
+}
+
+/* =================================
+   WHATSAPP
+================================= */
+
+function nomorWhatsApp(nomor) {
+
+    let n = String(nomor || '').replace(/\D/g, '');
+
+    if (n.startsWith('0')) {
+        n = '62' + n.slice(1);
+    } else if (n.startsWith('8')) {
+        n = '62' + n;
+    }
+
+    return n;
+}
+
+function aturTombolWA(id, nomor, pesan) {
+
+    const tombol = document.getElementById(id);
+    const no = nomorWhatsApp(nomor);
+
+    if (no) {
+
+        tombol.href =
+            'https://wa.me/' + no +
+            '?text=' + encodeURIComponent(pesan);
+
+        tombol.style.display = 'inline-flex';
+
+    } else {
+
+        tombol.removeAttribute('href');
+        tombol.style.display = 'none';
+
+    }
+}
+
+/* =================================
+   PROFIL SANTRI
+================================= */
+
+const dialogProfil =
+    document.getElementById('dialog-profil');
+
+let permintaanProfil = 0;
+
+async function bukaProfilSantri(id) {
+
+    const santri = DATA.find(
+        s => String(s.id) === String(id)
+    );
+
+    if (!santri) {
+
+        tampilPesan(
+            'Data santri tidak ditemukan.',
+            'gagal'
+        );
+
+        return;
+    }
+
+    const nomorPermintaan = ++permintaanProfil;
+
+    // Identitas
+    document.getElementById('profil-avatar').textContent =
+        inisial(santri.nama);
+
+    document.getElementById('profil-nama').textContent =
+        santri.nama || '-';
+
+    document.getElementById('profil-kode').textContent =
+        'Kode Santri: ' + (santri.kode || '-');
+
+    document.getElementById('profil-status').textContent =
+        santri.status || '-';
+
+    // Informasi santri
+    document.getElementById('profil-kelompok').textContent =
+        santri.kelompok || '-';
+
+    document.getElementById('profil-kelas').textContent =
+        santri.kelas || '-';
+
+    document.getElementById('profil-halaqoh').textContent =
+        santri.halaqoh || '-';
+
+    document.getElementById('profil-wa-santri').textContent =
+        santri.wa_santri || 'Belum diisi';
+
+    document.getElementById('profil-wa-wali').textContent =
+        santri.wa_wali || 'Belum diisi';
+
+    // Tombol WhatsApp
+    const pesan =
+        "Assalamu'alaikum. Kami dari Pondok Pesantren Darussalam Cigunder. ";
+
+    aturTombolWA(
+        'profil-chat-santri',
+        santri.wa_santri,
+        pesan + 'Kami ingin menghubungi Ananda ' +
+        santri.nama + '.'
+    );
+
+    aturTombolWA(
+        'profil-chat-wali',
+        santri.wa_wali,
+        pesan + 'Kami ingin menghubungi wali dari Ananda ' +
+        santri.nama + '.'
+    );
+
+    // Reset statistik
+    document.getElementById('profil-total-setoran').textContent = '...';
+    document.getElementById('profil-ziyadah').textContent = '...';
+    document.getElementById('profil-murajaah').textContent = '...';
+
+    document.getElementById('profil-riwayat').innerHTML =
+        '<div class="profil-kosong">Memuat riwayat setoran...</div>';
+
+    document.getElementById('profil-pesan').textContent = '';
+
+    if (!dialogProfil.open) {
+        dialogProfil.showModal();
+    }
+
+    // Ambil riwayat setoran
+    const { data, error } = await supabaseClient
+        .from('setoran')
+        .select('id_santri, jenis, tanggal')
+        .eq('id_santri', santri.id)
+        .order('tanggal', { ascending: false });
+
+    // Mencegah hasil santri sebelumnya menimpa profil terbaru
+    if (nomorPermintaan !== permintaanProfil) return;
+
+    if (error) {
+
+        console.error('Gagal memuat riwayat:', error);
+
+        document.getElementById('profil-total-setoran').textContent = '0';
+        document.getElementById('profil-ziyadah').textContent = '0';
+        document.getElementById('profil-murajaah').textContent = '0';
+
+        document.getElementById('profil-riwayat').innerHTML = `
+            <div class="profil-kosong">
+                Gagal mengambil riwayat setoran.
+                <br>
+                ${esc(error.message)}
+            </div>
+        `;
+
+        return;
+    }
+
+    const riwayat = data || [];
+
+    const ziyadah = riwayat.filter(
+        x => x.jenis === 'Ziyadah'
+    ).length;
+
+    const murajaah = riwayat.filter(
+        x => x.jenis === 'Murajaah'
+    ).length;
+
+    // Statistik
+    document.getElementById('profil-total-setoran').textContent =
+        riwayat.length;
+
+    document.getElementById('profil-ziyadah').textContent =
+        ziyadah;
+
+    document.getElementById('profil-murajaah').textContent =
+        murajaah;
+
+    // Riwayat setoran
+    document.getElementById('profil-riwayat').innerHTML =
+
+        riwayat.length
+
+        ? riwayat.map(r => `
+
+            <div class="profil-riwayat-item">
+
+                <div class="riwayat-kiri">
+
+                    <b>${esc(r.jenis || '-')}</b>
+
+                    <small>
+                        Tanggal: ${esc(r.tanggal || '-')}
+                    </small>
+
+                </div>
+
+                <span class="chip ${
+                    r.jenis === 'Ziyadah' ? '' : 'gd'
+                }">
+                    ${esc(r.jenis || '-')}
+                </span>
+
+            </div>
+
+        `).join('')
+
+        : `
+            <div class="profil-kosong">
+                Belum ada riwayat setoran.
+            </div>
+        `;
+}
+
+document.getElementById('tutup-profil')
+.addEventListener('click', () => {
+    dialogProfil.close();
+});
+
+/* =================================
+   RESET PASSWORD
+================================= */
+
+const dialogReset =
+    document.getElementById('dialog-reset-password');
+
+const formReset =
+    document.getElementById('form-reset-password');
+
+const passwordReset =
+    document.getElementById('password-reset');
+
+const tombolReset =
+    document.getElementById('simpan-reset-password');
+
+function bukaDialogReset(santriId, nama) {
+
+    formReset.reset();
+
+    document.getElementById('id-santri-reset').value =
+        santriId;
+
+    document.getElementById('nama-santri-reset').textContent =
+        nama;
+
+    document.getElementById('pesan-reset').textContent = '';
+    document.getElementById('pesan-reset').style.display = 'none';
+
+    dialogReset.showModal();
+
+    passwordReset.focus();
+}
+
+document.getElementById('batal-reset-password')
+.addEventListener('click', () => {
+    dialogReset.close();
+});
+
+document.getElementById('tampilkan-password-reset')
+.addEventListener('change', e => {
+
+    passwordReset.type =
+        e.target.checked ? 'text' : 'password';
+
+});
+
+dialogReset.addEventListener('close', () => {
+
+    formReset.reset();
+
+    passwordReset.type = 'password';
+
+    tombolReset.disabled = false;
+    tombolReset.textContent = 'Atur Password';
+
+    document.getElementById('pesan-reset').textContent = '';
+    document.getElementById('pesan-reset').style.display = 'none';
+
+});
+
+formReset.addEventListener('submit', async e => {
+
+    e.preventDefault();
+
+    const santriId =
+        document.getElementById('id-santri-reset').value;
+
+    const password = passwordReset.value;
+
+    if (password.length < 6) {
+
+        tampilPesanReset(
+            'Password sementara minimal 6 karakter.',
+            'gagal'
+        );
+
+        return;
+    }
+
+    tombolReset.disabled = true;
+    tombolReset.textContent = 'Menyimpan...';
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.functions.invoke(
+                'manage-accounts',
+                {
+                    body: {
+                        action: 'reset-account',
+                        accountType: 'santri',
+                        santriId,
+                        password
+                    }
+                }
+            );
+
+        if (error || !data || data.error) {
+
+            throw new Error(
+                data && data.error
+                ? data.error
+                : error && error.message
+                ? error.message
+                : 'Respons server kosong.'
+            );
+
+        }
+
+        dialogReset.close();
+
+        tampilPesan(
+            'Password sementara berhasil diatur. Sampaikan secara pribadi kepada santri dan minta santri segera menggantinya.',
+            'sukses'
+        );
+
+    } catch (err) {
+
+        tampilPesanReset(
+            'Gagal reset password: ' + err.message,
+            'gagal'
+        );
+
+    } finally {
+
+        tombolReset.disabled = false;
+        tombolReset.textContent = 'Atur Password';
+
+    }
+
+});
+
+/* =================================
+   EVENT KLIK DAFTAR SANTRI
+================================= */
+
+document.getElementById('tabel-santri')
+.addEventListener('click', e => {
+
+    // Reset password
+    const reset = e.target.closest('[data-reset-password]');
+
+    if (reset) {
+
+        bukaDialogReset(
+            reset.dataset.resetPassword,
+            reset.dataset.nama
+        );
+
+        return;
+    }
+
+    // Ubah kontak
+    const tombol = e.target.closest('[data-kontak]');
+
+    if (tombol) {
+
+        const formKontak = document.querySelector(
+            '[data-form-kontak="' +
+            tombol.dataset.kontak + '"]'
+        );
+
+        if (formKontak) {
+
+            formKontak.style.display =
+                formKontak.style.display === 'none'
+                ? 'flex'
+                : 'none';
+
+        }
+
+        return;
+    }
+
+    // Buka profil
+    const kartu = e.target.closest('[data-profil]');
+
+    if (kartu) {
+        bukaProfilSantri(kartu.dataset.profil);
+    }
+
+});
+
+/* =================================
+   SIMPAN KONTAK SANTRI
+================================= */
+
+document.getElementById('tabel-santri')
+.addEventListener('submit', async e => {
+
+    const formKontak =
+        e.target.closest('[data-form-kontak]');
+
+    if (!formKontak) return;
+
+    e.preventDefault();
+
+    const fields = new FormData(formKontak);
+
+    const tombol = formKontak.querySelector(
+        'button[type="submit"]'
+    );
+
+    tombol.disabled = true;
+    tombol.textContent = 'Menyimpan...';
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.functions.invoke(
+                'manage-accounts',
+                {
+                    body: {
+                        action: 'update-santri-contact',
+                        santriId: formKontak.dataset.formKontak,
+                        wa_santri: fields.get('wa_santri'),
+                        wa_wali: fields.get('wa_wali')
+                    }
+                }
+            );
+
+        if (error || !data || data.error) {
+
+            throw new Error(
+                data && data.error
+                ? data.error
+                : error && error.message
+                ? error.message
+                : 'Respons server kosong.'
+            );
+
+        }
+
+        tampilPesan(
+            'Kontak WhatsApp berhasil diperbarui.',
+            'sukses'
+        );
+
+        await muatDaftarSantri();
+
+    } catch (err) {
+
+        tampilPesan(
+            'Gagal menyimpan kontak: ' + err.message,
+            'gagal'
+        );
+
+    } finally {
+
+        tombol.disabled = false;
+        tombol.textContent = 'Simpan Kontak';
+
+    }
+
+});
+
+/* =================================
+   FILTER SANTRI
+================================= */
+
+document.getElementById('saring')
+.addEventListener('click', e => {
+
+    const chip = e.target.closest('.chip');
+
+    if (!chip) return;
+
+    saring = chip.dataset.f;
+
+    tampilDaftar();
+
+});
+
+/* =================================
+   EKSPOR CSV
+================================= */
+
+function unduhCSV() {
+
+    const baris = [
+        [
+            'Kode',
+            'Nama',
+            'Kelompok',
+            'Kelas',
+            'Status'
+        ]
+    ].concat(
+
+        DATA.map(s => [
+            s.kode,
+            s.nama,
+            s.kelompok,
+            s.kelas || '',
+            s.status
+        ])
+
+    );
+
+    const csv = baris.map(r =>
+
+        r.map(v =>
+            '"' + String(v ?? '').replace(/"/g, '""') + '"'
+        ).join(',')
+
+    ).join('\n');
+
+    const blob = new Blob(
+        ['\uFEFF' + csv],
+        { type: 'text/csv;charset=utf-8;' }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+
+    a.href = url;
+    a.download = 'data-santri.csv';
+
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    URL.revokeObjectURL(url);
+
+}
+
+/* =================================
+   TAMBAH SANTRI
+================================= */
+
+const formTambah =
+    document.getElementById('form-tambah');
+
+const tombolTambah =
+    document.getElementById('tombol-tambah');
+
+document.getElementById('buat_akun')
+.addEventListener('change', e => {
+
+    document.getElementById('bagian-akun').style.display =
+        e.target.value === 'ya' ? 'block' : 'none';
+
+});
+
+formTambah.addEventListener('submit', async function(e) {
+
+    e.preventDefault();
+
+    const payload = {
+
+        nama: document.getElementById('nama').value.trim(),
+
+        kelompok: document.getElementById('kelompok').value,
+
+        kelas: document.getElementById('kelas').value.trim(),
+
+        halaqoh: document.getElementById('halaqoh').value.trim(),
+
+        wa_santri: document.getElementById('wa_santri').value.trim(),
+
+        wa_wali: document.getElementById('wa_wali').value.trim(),
+
+        status: 'Aktif'
+
+    };
+
+    const buatAkun =
+        document.getElementById('buat_akun').value === 'ya';
+
+    const akun = buatAkun ? {
+
+        username: document.getElementById('username').value.trim(),
+
+        password: document.getElementById('password').value
+
+    } : null;
+
+    if (!payload.nama) {
+
+        tampilPesan(
+            'Nama santri wajib diisi.',
+            'gagal'
+        );
+
+        return;
+    }
+
+    if (
+        buatAkun &&
+        (!akun.username || akun.password.length < 6)
+    ) {
+
+        tampilPesan(
+            'Username wajib diisi dan password awal minimal 6 karakter.',
+            'gagal'
+        );
+
+        return;
+    }
+
+    tombolTambah.disabled = true;
+    tombolTambah.textContent = 'Menambahkan...';
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.functions.invoke(
+                'manage-accounts',
+                {
+                    body: {
+                        action: 'create-santri',
+                        santri: payload,
+                        account: akun
+                    }
+                }
+            );
+
+        if (error || !data || data.error) {
+
+            throw new Error(
+                data && data.error
+                ? data.error
+                : error && error.message
+                ? error.message
+                : 'Respons server kosong.'
+            );
+
+        }
+
+        tampilPesan(
+            `Santri ${payload.nama} berhasil ditambahkan.`,
+            'sukses'
+        );
+
+        this.reset();
+
+        document.getElementById('bagian-akun').style.display =
+            'none';
+
+        await muatDaftarSantri();
+
+    } catch (err) {
+
+        tampilPesan(
+            'Gagal menambahkan santri: ' + err.message,
+            'gagal'
+        );
+
+    } finally {
+
+        tombolTambah.disabled = false;
+        tombolTambah.textContent = 'Tambah Santri';
+
+    }
+
+});
+
+/* =================================
+   MUAT AWAL
+================================= */
+
+async function mulai() {
+
+    await muatDaftarSantri();
+
+    try {
+
+        const t = await muatTanda();
+
+        TANDA = petaTanda(t.daftar || []);
+
+        tampilDaftar();
+
+    } catch (e) {
+
+        console.error(
+            'Gagal memuat tanda peringatan:',
+            e
+        );
+
+    }
+
+}
+
+mulai();
+
+</script>
+
 </body>
 </html>

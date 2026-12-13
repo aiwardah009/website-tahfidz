@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12382C">
+<title>Masukkan PIN - Sistem Informasi Tahfidz Santri</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css_frontend.css">
+</head>
+<body class="no-nav">
+<div class="login-hero" data-sky>
+  <div class="login-in">
+    <div class="login-logo" aria-hidden="true">TD</div>
+    <h1>Tahfidz Darussalam</h1>
+    <p>Aplikasi terkunci</p>
+  </div>
+</div>
+<div class="login-card">
+  <h2>Masukkan PIN</h2>
+  <p class="sub" id="info">Masukkan PIN untuk membuka aplikasi</p>
+  <p class="error" id="pesan-error" role="alert"></p>
+  <form id="form-pin" class="stack" style="gap:16px">
+    <label for="pin">PIN
+      <span class="fld"><input type="password" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="4-6 angka" required></span>
+    </label>
+    <button type="submit" class="btn">Buka</button>
+    <button type="button" class="btn sec" id="btn-password">Masuk dengan password</button>
+  </form>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth.js"></script>
+<script>
+const sesi = ambilSesi();
+if (!sesi) { window.location.replace('index.html'); }
+else if (!pinAktif(sesi)) { window.location.replace('dashboard-' + sesi.role.toLowerCase() + '.html'); }
+
+function tujuan() {
+    const next = new URLSearchParams(location.search).get('next') || '';
+    // hanya halaman di folder yang sama yang boleh dituju
+    return /^[A-Za-z0-9_-]+\.html(\?[^#]*)?$/.test(next) ? next : 'dashboard-' + sesi.role.toLowerCase() + '.html';
+}
+
+document.getElementById('form-pin').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const err = document.getElementById('pesan-error');
+    const hasil = await cekPin(sesi, document.getElementById('pin').value);
+    if (hasil.ok) { window.location.replace(tujuan()); return; }
+    if (hasil.terkunci) { window.location.replace('index.html'); return; }
+    err.textContent = 'PIN salah. Sisa percobaan: ' + hasil.sisa + '.';
+    err.style.display = 'block';
+    this.reset();
+});
+
+document.getElementById('btn-password').addEventListener('click', async function () {
+    try { await logout(); } catch (e) { bersihkanSesiLokal(); window.location.replace('index.html'); }
+});
+</script>
+</body>
+</html>

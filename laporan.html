@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#F7F2E8">
 <title>Laporan</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
@@ -12,27 +12,68 @@
 <header class="hero" data-sky>
   <div class="hero-in">
     <div class="eyebrow" id="peran">Laporan</div>
-    <h1>Laporan</h1>
-    <div class="hero-sub" id="ringkasan"></div>
+    <h1>Laporan hafalan</h1>
+    <div class="hero-sub">Pantau perkembangan dan konsistensi setoran santri.</div>
+    <div class="report-period" id="ringkasan"></div>
   </div>
 </header>
 <main class="wrap">
-  <div class="chips no-print" id="kel"><button type="button" class="chip on" data-k="">Semua</button><button type="button" class="chip" data-k="Sore">Sore</button><button type="button" class="chip" data-k="Malam">Malam</button></div>
-  <section class="card no-print"><div class="row2" style="align-items:end"><label>Dari<input type="date" id="dari"></label><label>Sampai<input type="date" id="sampai"></label></div>
-    <button type="button" class="btn sm" style="margin-top:12px" onclick="muatLaporan()">Terapkan</button></section>
-  <section class="trio">
-    <div class="card kpi"><div class="ico" data-ic="chart"></div><strong id="r-total">—</strong><span class="l">Total setoran</span></div>
-    <div class="card kpi"><div class="ico" data-ic="ok"></div><strong id="r-lulus">—</strong><span class="l">Lulus (L)</span></div>
-    <div class="card kpi"><div class="ico gd" data-ic="sync"></div><strong id="r-ulang">—</strong><span class="l">Ulang (U)</span></div>
+  <p class="pesan" id="pesan-laporan" role="status" aria-live="polite"></p>
+  <section class="card report-filter no-print">
+    <div class="report-section-heading">
+      <div><span class="report-kicker">Atur tampilan</span><h2>Filter laporan</h2></div>
+      <span class="report-filter-mark" aria-hidden="true">⌕</span>
+    </div>
+    <div class="report-segment" id="kel" role="group" aria-label="Filter kelompok">
+      <button type="button" class="report-segment-btn on" data-k="" aria-pressed="true">Semua</button>
+      <button type="button" class="report-segment-btn" data-k="Sore" aria-pressed="false">Sore</button>
+      <button type="button" class="report-segment-btn" data-k="Malam" aria-pressed="false">Malam</button>
+    </div>
+    <div class="report-date-grid">
+      <label>Mulai tanggal<input type="date" id="dari"></label>
+      <label>Sampai tanggal<input type="date" id="sampai"></label>
+    </div>
+    <div class="report-filter-footer">
+      <span class="report-hint">Kosongkan tanggal untuk seluruh riwayat.</span>
+      <button type="button" class="btn sm report-apply" onclick="muatLaporan()">Terapkan filter</button>
+    </div>
   </section>
-  <section class="card"><div class="title">Ringkasan per santri</div>
-    <div style="margin-top:8px"><div class="g4 h"><span>Santri</span><span>Ziyadah</span><span>Murajaah</span><span>Ujian</span></div><div id="tabel-ringkasan"></div></div></section>
-  <section class="card tight" style="padding:14px 16px"><div class="title">Hasil ujian</div><div id="hasil-ujian" style="margin-top:4px"></div></section>
-  <div id="aksi-ekspor" class="no-print" style="display:none"><div class="btn-row"><button type="button" class="btn sm" onclick="window.print()"><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="unduhCSV()">Ekspor CSV</button></div></div>
+  <section class="report-stats" aria-label="Ringkasan aktivitas">
+    <div class="card report-stat">
+      <div class="report-stat-top"><span class="ico gr" data-ic="chart"></span><span class="report-stat-label">Total setoran</span></div>
+      <strong id="r-total">—</strong><small>Semua jenis catatan</small>
+    </div>
+    <div class="card report-stat">
+      <div class="report-stat-top"><span class="ico gr" data-ic="ok"></span><span class="report-stat-label">Lulus</span></div>
+      <strong id="r-lulus">—</strong><small>Predikat lulus</small>
+    </div>
+    <div class="card report-stat">
+      <div class="report-stat-top"><span class="ico gd" data-ic="sync"></span><span class="report-stat-label">Perlu mengulang</span></div>
+      <strong id="r-ulang">—</strong><small>Predikat ulang</small>
+    </div>
+  </section>
+  <section class="card report-card">
+    <div class="report-section-heading">
+      <div><span class="report-kicker">Aktivitas santri</span><h2>Ringkasan per santri</h2></div>
+      <span class="report-heading-icon" aria-hidden="true">↗</span>
+    </div>
+    <p class="report-description">Diurutkan berdasarkan jumlah catatan terbanyak. Santri tanpa setoran tetap ditampilkan.</p>
+    <div id="tabel-ringkasan" class="report-student-list"></div>
+  </section>
+  <section class="card report-card">
+    <div class="report-section-heading">
+      <div><span class="report-kicker">Penilaian</span><h2>Hasil ujian terbaru</h2></div>
+      <span class="report-heading-icon report-heading-icon-gold" aria-hidden="true">✓</span>
+    </div>
+    <div id="hasil-ujian" class="report-exam-list"></div>
+  </section>
+  <div id="aksi-ekspor" class="no-print report-export" style="display:none">
+    <div class="report-export-copy"><b>Butuh salinan laporan?</b><span>Unduh atau cetak data yang sedang ditampilkan.</span></div>
+    <div class="btn-row"><button type="button" class="btn sm" onclick="window.print()"><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="unduhCSV()">Ekspor CSV</button></div>
+  </div>
 </main>
 <nav class="nav" id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -41,39 +82,93 @@ const sesi = requireRole(['Admin', 'Ustadz']);
 renderNav('laporan.html');
 document.getElementById('peran').textContent = sesi.role;
 if (sesi.role === 'Admin') document.getElementById('aksi-ekspor').style.display = 'block';
-const hariIni = new Date(), awalBulan = new Date(hariIni.getFullYear(), hariIni.getMonth(), 1);
-document.getElementById('dari').value = awalBulan.toISOString().split('T')[0];
-document.getElementById('sampai').value = hariIni.toISOString().split('T')[0];
-const UJIAN = { 'Tasmi': "Tasmi'", 'Sambung Ayat': 'Sambung Ayat', 'Tebak Ayat': 'Tebak Ayat', 'Ujian Setengah Juz': 'Ujian ½ Juz' };
+const UJIAN = { 'Ujian Setengah Juz': 'Ujian ½ Juz', 'Tasmi': "Tasmi'", 'Sambung Ayat': 'Sambung Ayat', 'Tebak Ayat': 'Tebak Ayat' };
 let BARIS = [], kelompokAktif = '';
-document.getElementById('kel').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; kelompokAktif = c.dataset.k; document.querySelectorAll('#kel .chip').forEach(x => x.classList.toggle('on', x === c)); muatLaporan(); });
+document.getElementById('kel').addEventListener('click', e => { const c = e.target.closest('.report-segment-btn'); if (!c) return; kelompokAktif = c.dataset.k; document.querySelectorAll('#kel .report-segment-btn').forEach(x => { const aktif = x === c; x.classList.toggle('on', aktif); x.setAttribute('aria-pressed', String(aktif)); }); muatLaporan(); });
+
+async function ambilSemuaSetoran(dari, sampai) {
+    const semua = [];
+    const ukuranHalaman = 1000;
+    for (let awal = 0; ; awal += ukuranHalaman) {
+        let query = supabaseClient.from('setoran')
+            .select('id,jenis,predikat,id_santri,tanggal')
+            .order('id')
+            .range(awal, awal + ukuranHalaman - 1);
+        if (dari) query = query.gte('tanggal', dari);
+        if (sampai) query = query.lte('tanggal', sampai);
+        const { data, error } = await query;
+        if (error) return { data: null, error };
+        semua.push(...(data || []));
+        if (!data || data.length < ukuranHalaman) return { data: semua, error: null };
+    }
+}
+
 async function muatLaporan() {
     const dari = document.getElementById('dari').value, sampai = document.getElementById('sampai').value;
-    const [{ data: setoranData }, { data: semuaSantri }] = await Promise.all([
-        supabaseClient.from('setoran').select('jenis,predikat,id_santri,tanggal').gte('tanggal', dari).lte('tanggal', sampai),
-        supabaseClient.from('santri').select('id,nama,kode,kelompok')
+    const pesan = document.getElementById('pesan-laporan');
+    if (dari && sampai && dari > sampai) {
+        pesan.textContent = 'Tanggal awal tidak boleh melewati tanggal akhir.';
+        pesan.className = 'pesan gagal';
+        pesan.style.display = 'block';
+        return;
+    }
+    const [setoranHasil, santriHasil] = await Promise.all([
+        ambilSemuaSetoran(dari, sampai),
+        supabaseClient.from('santri').select('id,nama,kode,kelompok,status').order('nama')
     ]);
-    let data = setoranData || [];
-    if (kelompokAktif) { const ids = new Set((semuaSantri || []).filter(s => s.kelompok === kelompokAktif).map(s => s.id)); data = data.filter(s => ids.has(s.id_santri)); }
+    if (setoranHasil.error || santriHasil.error) {
+        const detail = setoranHasil.error ? setoranHasil.error.message : santriHasil.error.message;
+        pesan.textContent = 'Gagal memuat laporan: ' + detail;
+        pesan.className = 'pesan gagal';
+        pesan.style.display = 'block';
+        return;
+    }
+    pesan.textContent = '';
+    pesan.style.display = 'none';
+    const semuaSantri = santriHasil.data || [];
+    let data = setoranHasil.data || [];
+    const santriDilihat = kelompokAktif
+        ? semuaSantri.filter(s => s.kelompok === kelompokAktif)
+        : semuaSantri;
+    if (kelompokAktif) {
+        const ids = new Set(santriDilihat.map(s => s.id));
+        data = data.filter(s => ids.has(s.id_santri));
+    }
     const lulus = data.filter(s => s.predikat === 'Lulus').length;
-    document.getElementById('ringkasan').textContent = dari + ' s/d ' + sampai + ' · ' + data.length + ' entri';
+    document.getElementById('ringkasan').textContent = (dari || sampai
+        ? (dari || 'Awal riwayat') + ' s/d ' + (sampai || 'Hari ini')
+        : 'Seluruh riwayat') + ' · ' + data.length + ' catatan';
     document.getElementById('r-total').textContent = data.length;
     document.getElementById('r-lulus').textContent = lulus;
     document.getElementById('r-ulang').textContent = data.length - lulus;
 
-    const map = {}; (semuaSantri || []).forEach(s => map[s.id] = { nama: s.nama, kode: s.kode, z: 0, m: 0, u: 0 });
-    data.forEach(s => { const o = map[s.id_santri]; if (!o) return; if (s.jenis === 'Ziyadah') o.z++; else if (s.jenis === 'Murajaah') o.m++; else o.u++; });
-    BARIS = Object.values(map).filter(o => o.z + o.m + o.u > 0).sort((a, b) => a.nama.localeCompare(b.nama));
-    document.getElementById('tabel-ringkasan').innerHTML = BARIS.map(o => '<div class="g4"><b>' + esc(o.nama) + '</b><span>' + o.z + '</span><span>' + o.m + '</span><span>' + o.u + '</span></div>').join('') || '<div class="empty">Belum ada data pada periode ini.</div>';
+    const map = {};
+    santriDilihat.forEach(s => map[s.id] = {
+        nama: s.nama, kode: s.kode, status: s.status, z: 0, m: 0, u: 0, total: 0, terakhir: ''
+    });
+    data.forEach(s => {
+        const o = map[s.id_santri];
+        if (!o) return;
+        if (s.jenis === 'Ziyadah') o.z++;
+        else if (s.jenis === 'Murajaah') o.m++;
+        else o.u++;
+        o.total++;
+        if (s.tanggal > o.terakhir) o.terakhir = s.tanggal;
+    });
+    BARIS = Object.values(map).sort((a, b) => b.total - a.total || a.nama.localeCompare(b.nama));
+    document.getElementById('tabel-ringkasan').innerHTML = BARIS.map((o, i) =>
+        '<article class="report-student"><div class="report-student-head"><span class="report-rank">' + String(i + 1).padStart(2, '0') + '</span><span class="report-avatar">' + esc(inisial(o.nama)) + '</span><div class="report-student-info"><b>' + esc(o.nama) + '</b><small><span class="report-status">' + esc(o.status || 'Status tidak diketahui') + '</span><span class="report-last">' + (o.terakhir ? 'Terakhir setor ' + esc(o.terakhir) : 'Belum ada catatan') + '</span></small></div><div class="report-total"><strong>' + o.total + '</strong><span>catatan</span></div></div><div class="report-breakdown"><div><span>Ziyadah</span><b>' + o.z + '</b></div><div><span>Murajaah</span><b>' + o.m + '</b></div><div><span>Ujian</span><b>' + o.u + '</b></div></div></article>'
+    ).join('') || '<div class="report-empty"><span aria-hidden="true">◎</span><b>Belum ada data santri</b><small>Data santri akan muncul di sini setelah tersedia.</small></div>';
 
     const ujian = data.filter(s => UJIAN[s.jenis]).sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 8);
     document.getElementById('hasil-ujian').innerHTML = ujian.map(s => {
         const o = map[s.id_santri] || { nama: '-' };
-        return '<div class="lrow"><div><b>' + UJIAN[s.jenis] + ' · ' + esc(o.nama) + '</b><small>' + esc(s.tanggal) + '</small></div><span class="chip ' + (s.predikat === 'Lulus' ? '' : 'rs') + '" style="margin-left:auto">' + (s.predikat === 'Lulus' ? 'L' : 'U') + '</span></div>';
-    }).join('') || '<div class="empty">Belum ada hasil ujian.</div>';
+        const lulusUjian = s.predikat === 'Lulus';
+        return '<article class="report-exam"><span class="report-exam-mark ' + (lulusUjian ? '' : 'is-repeat') + '">' + (lulusUjian ? 'L' : 'U') + '</span><div class="report-exam-info"><b>' + UJIAN[s.jenis] + '</b><span>' + esc(o.nama) + ' · ' + esc(s.tanggal) + '</span></div><span class="report-exam-result ' + (lulusUjian ? 'is-pass' : 'is-repeat') + '">' + (lulusUjian ? 'Lulus' : 'Ulang') + '</span></article>';
+    }).join('') || '<div class="report-empty"><span aria-hidden="true">✓</span><b>Belum ada hasil ujian</b><small>Hasil ujian akan muncul di sini setelah dicatat.</small></div>';
 }
 function unduhCSV() {
-    const baris = [['Kode', 'Nama', 'Ziyadah', 'Murajaah', 'Ujian']].concat(BARIS.map(o => [o.kode, o.nama, o.z, o.m, o.u]));
+    const baris = [['Kode', 'Nama', 'Status', 'Ziyadah', 'Murajaah', 'Ujian', 'Total', 'Setoran Terakhir']].concat(BARIS.map(o => [o.kode, o.nama, o.status, o.z, o.m, o.u, o.total, o.terakhir]));
     const csv = baris.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'laporan-setoran.csv'; a.click();
 }

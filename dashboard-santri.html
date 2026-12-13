@@ -1,103 +1,1067 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0B3F35">
+<meta name="theme-color" content="#F7F2E8">
 <title>Dashboard Santri</title>
+
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+/* DASHBOARD SANTRI - PENYESUAIAN KOMPONEN SISTEM */
+
+.dashboard-welcome {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:16px;
+}
+
+.dashboard-avatar {
+    width:48px;
+    height:48px;
+    min-width:48px;
+    display:grid;
+    place-items:center;
+    border-radius:15px;
+    background:#EDE3C5;
+    color:#8A6823;
+    font-size:19px;
+    font-weight:800;
+}
+
+.dashboard-welcome-info {
+    min-width:0;
+}
+
+.dashboard-welcome-info b {
+    display:block;
+    font-size:14px;
+    color:#174D3E;
+}
+
+.dashboard-welcome-info small {
+    display:block;
+    margin-top:4px;
+    color:#777;
+}
+
+.dashboard-section {
+    margin-top:15px;
+}
+
+.dashboard-title {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:0 0 12px;
+    color:#174D3E;
+    font-size:16px;
+    font-weight:800;
+}
+
+.dashboard-title small {
+    font-size:11px;
+    color:#888;
+    font-weight:500;
+}
+
+.posisi-card {
+    padding:16px;
+}
+
+.posisi-item {
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    padding:12px 0;
+}
+
+.posisi-item + .posisi-item {
+    border-top:1px solid var(--ln);
+}
+
+.posisi-icon {
+    width:38px;
+    height:38px;
+    min-width:38px;
+    display:grid;
+    place-items:center;
+    border-radius:12px;
+    background:#EAF1EC;
+    color:#1D4D3E;
+}
+
+.posisi-icon.emas {
+    background:#F5EDD9;
+    color:#A77B27;
+}
+
+.posisi-info {
+    flex:1;
+    min-width:0;
+}
+
+.posisi-info b {
+    display:block;
+    font-size:13px;
+    color:#174D3E;
+    margin-bottom:5px;
+}
+
+.posisi-info div {
+    font-size:13px;
+    line-height:1.6;
+    overflow-wrap:anywhere;
+}
+
+.posisi-info .muted {
+    font-size:11px;
+}
+
+.chart-card {
+    padding:15px 16px;
+}
+
+.chart-heading {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+}
+
+.chart-heading .title {
+    font-size:15px;
+    font-weight:800;
+    color:#174D3E;
+}
+
+.legend {
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    font-size:11px;
+    color:#777;
+}
+
+.legend span {
+    display:flex;
+    align-items:center;
+    gap:5px;
+}
+
+.legend i {
+    width:9px;
+    height:9px;
+    border-radius:3px;
+    display:inline-block;
+}
+
+.chart-box {
+    position:relative;
+    width:100%;
+    height:165px;
+}
+
+.notif-stack {
+    display:grid;
+    gap:9px;
+}
+
+.notif-card {
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    padding:13px;
+    border-radius:14px;
+    text-decoration:none;
+    color:inherit;
+    background:white;
+    border:1px solid var(--ln);
+}
+
+.notif-icon {
+    width:38px;
+    height:38px;
+    min-width:38px;
+    display:grid;
+    place-items:center;
+    border-radius:12px;
+    background:#F5EDD9;
+    color:#9A7227;
+}
+
+.notif-icon.hijau {
+    background:#EAF1EC;
+    color:#1D4D3E;
+}
+
+.notif-icon.merah {
+    background:var(--rsl);
+    color:var(--rs);
+}
+
+.notif-content {
+    flex:1;
+    min-width:0;
+}
+
+.notif-content b {
+    display:block;
+    font-size:13px;
+    line-height:1.5;
+    color:#174D3E;
+}
+
+.notif-content small {
+    display:block;
+    color:#777;
+    line-height:1.5;
+    margin-top:3px;
+    overflow-wrap:anywhere;
+}
+
+.catatan-card {
+    padding:15px;
+    background:#FFFDF7;
+    border:1px solid var(--ln);
+    border-left:5px solid var(--p);
+    border-radius:6px 15px 15px 6px;
+}
+
+.catatan-label {
+    font-size:11px;
+    font-weight:800;
+    color:var(--gdt);
+}
+
+.catatan-isi {
+    font-size:14px;
+    font-style:italic;
+    line-height:1.65;
+    margin-top:8px;
+    overflow-wrap:anywhere;
+}
+
+.catatan-ustadz {
+    text-align:right;
+    margin-top:8px;
+    font-size:11px;
+    color:#777;
+}
+
+.dashboard-link {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:14px;
+    margin-top:10px;
+    text-decoration:none;
+    color:inherit;
+    transition:background .2s;
+}
+
+.dashboard-link:hover {
+    background:#FBF8F0;
+}
+
+.dashboard-link .av {
+    width:42px;
+    height:42px;
+    min-width:42px;
+    display:grid;
+    place-items:center;
+}
+
+.dashboard-link-info {
+    flex:1;
+    min-width:0;
+}
+
+.dashboard-link-info b {
+    display:block;
+    color:#174D3E;
+    font-size:13px;
+}
+
+.dashboard-link-info small {
+    display:block;
+    color:#888;
+    margin-top:4px;
+    font-size:11px;
+}
+
+.logout-card {
+    padding:14px;
+    margin:15px 0 85px;
+    text-align:center;
+}
+
+.btn-logout-bawah {
+    width:100%;
+    min-height:44px;
+    border:1px solid #E5D5D0;
+    border-radius:12px;
+    background:#FFF8F5;
+    color:#A34C3D;
+    font-weight:700;
+    cursor:pointer;
+    font-family:inherit;
+    font-size:13px;
+}
+
+.btn-logout-bawah:hover {
+    background:#FCEBE6;
+}
+
+.dashboard-empty {
+    padding:18px;
+    text-align:center;
+    color:#888;
+    background:white;
+    border-radius:12px;
+    font-size:12px;
+}
+
+@media(max-width:380px) {
+    .chart-heading {
+        align-items:flex-start;
+        flex-direction:column;
+    }
+
+    .legend {
+        gap:9px;
+    }
+}
+
+@media print {
+    .nav,
+    .no-print,
+    .logout-card {
+        display:none !important;
+    }
+}
+</style>
 </head>
+
 <body>
+
 <header class="hero" data-sky>
-  <div class="hero-in">
-    <div class="eyebrow">Akun Santri</div>
-    <h1 id="nama-user">—</h1>
-    <div class="hero-sub" id="info-santri"></div>
-  </div>
+    <div class="hero-in">
+        <div class="eyebrow">Akun Santri</div>
+        <h1 id="nama-user">—</h1>
+        <div class="hero-sub" id="info-santri">Memuat informasi santri...</div>
+    </div>
 </header>
+
 <main class="wrap">
-  <div id="notif"></div>
-  <section class="card" style="padding:14px 16px"><div class="small muted">Posisi terakhir</div><div id="posisi-terakhir" style="margin-top:3px">Memuat...</div></section>
-  <section class="card" style="padding:14px 16px"><div class="title">Setoran per bulan<span class="legend"><span><i style="background:#0F5C4D"></i>Ziyadah</span><span><i style="background:#C9962B"></i>Murajaah</span></span></div><div class="chart-box" style="height:130px"><canvas id="grafikBulanan"></canvas></div></section>
-  <section id="catatan-terbaru"></section>
-  <a class="btn sec sm no-print" href="profil-santri.html">Profil &amp; grafik lengkap</a>
-  <section class="card" style="padding: 14px; margin: 12px 0 70px; text-align: center;">
-    <button id="btn-logout" type="button" class="btn-logout-bawah">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
-        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-        <polyline points="16 17 21 12 16 7"></polyline>
-        <line x1="21" y1="12" x2="9" y2="12"></line>
-      </svg>
-      Keluar dari Akun
-    </button>
-  </section>
+
+    <!-- IDENTITAS -->
+    <section class="card" style="padding:15px">
+
+        <div class="dashboard-welcome">
+
+            <div class="dashboard-avatar" id="avatar-user">S</div>
+
+            <div class="dashboard-welcome-info">
+                <b id="salam-user">Selamat datang</b>
+                <small id="detail-user">Dashboard perkembangan hafalan Anda</small>
+            </div>
+
+        </div>
+
+        <div class="small muted">
+            Pantau perkembangan setoran dan catatan pembimbing melalui dashboard ini.
+        </div>
+
+    </section>
+
+    <!-- NOTIFIKASI -->
+    <section class="dashboard-section">
+
+        <div class="dashboard-title">
+            Informasi & Pemberitahuan
+            <small>Terbaru</small>
+        </div>
+
+        <div id="notif" class="notif-stack"></div>
+
+    </section>
+
+    <!-- POSISI HAFALAN -->
+    <section class="dashboard-section card posisi-card">
+
+        <div class="dashboard-title">
+            Posisi Terakhir
+            <small>Riwayat hafalan</small>
+        </div>
+
+        <div id="posisi-terakhir">
+            <div class="dashboard-empty">Memuat posisi hafalan...</div>
+        </div>
+
+    </section>
+
+    <!-- GRAFIK -->
+    <section class="dashboard-section card chart-card">
+
+        <div class="chart-heading">
+
+            <div class="title">Setoran Per Bulan</div>
+
+            <div class="legend">
+                <span>
+                    <i style="background:#1D4D3E"></i>
+                    Ziyadah
+                </span>
+
+                <span>
+                    <i style="background:#B8862B"></i>
+                    Murajaah
+                </span>
+            </div>
+
+        </div>
+
+        <div class="chart-box">
+            <canvas id="grafikBulanan"></canvas>
+        </div>
+
+    </section>
+
+    <!-- CATATAN USTADZ -->
+    <section class="dashboard-section">
+
+        <div class="dashboard-title">
+            Catatan Pembimbing
+        </div>
+
+        <div id="catatan-terbaru">
+            <div class="dashboard-empty">
+                Belum ada catatan terbaru.
+            </div>
+        </div>
+
+    </section>
+
+    <!-- PROFIL -->
+    <a class="card dashboard-link"
+       href="profil-santri.html">
+
+        <div class="av" style="border-radius:14px" data-ic="users"></div>
+
+        <div class="dashboard-link-info">
+            <b>Profil & Grafik Lengkap</b>
+            <small>Lihat informasi dan perkembangan hafalan</small>
+        </div>
+
+        <span class="muted">›</span>
+
+    </a>
+
+    <!-- PASSWORD -->
+    <a class="card dashboard-link"
+       href="ubah-password.html">
+
+        <div class="av" style="border-radius:14px" data-ic="set"></div>
+
+        <div class="dashboard-link-info">
+            <b>Ubah Password</b>
+            <small>Ganti password akun Anda sendiri</small>
+        </div>
+
+        <span class="muted">›</span>
+
+    </a>
+
+    <!-- LOGOUT -->
+    <section class="card logout-card no-print">
+
+        <button id="btn-logout"
+                type="button"
+                class="btn-logout-bawah">
+
+            <svg width="18" height="18"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 style="vertical-align:middle;margin-right:6px">
+
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+
+            </svg>
+
+            Keluar dari Akun
+
+        </button>
+
+    </section>
+
 </main>
+
 <nav class="nav" id="nav"></nav>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/pengaturan.js"></script>
 <script src="js/realtime.js"></script>
+
 <script>
 const sesi = requireRole('Santri');
-if (sesi) document.getElementById('nama-user').textContent = sesi.nama;
-renderNav('dashboard-santri.html');
-document.getElementById('btn-logout').addEventListener('click', function () {
-    const yakin = confirm('Apakah kamu yakin ingin keluar dari akun?');
-    if (yakin) {
-        logout();
-    }
-});
-async function muatBeranda() {
-    const { data: santri } = await supabaseClient.from('santri').select('*').eq('id', sesi.id).single();
-    if (santri) document.getElementById('info-santri').textContent = santri.kode + ' · Kelompok ' + santri.kelompok;
-    let rs = await supabaseClient.from('setoran').select('*, ustadz(nama)').eq('id_santri', sesi.id);
-    if (rs.error) rs = await supabaseClient.from('setoran').select('*').eq('id_santri', sesi.id);
-    const semua = rs.data;
-    const rows = semua || [];
-    const terakhir = j => rows.filter(s => s.jenis === j).sort((a, b) => b.tanggal.localeCompare(a.tanggal))[0];
-    const fmt = r => r ? esc(r.surah) + ' ayat ' + esc(r.ayat_mulai) + '–' + esc(r.ayat_selesai) + ' <span class="muted small">(' + r.tanggal + ')</span>' : 'Belum ada data';
-    const z = terakhir('Ziyadah'), m = terakhir('Murajaah');
-    document.getElementById('posisi-terakhir').innerHTML = '<b>Ziyadah:</b> ' + fmt(z) + '<br><b>Murajaah:</b> ' + fmt(m);
 
-    // tanda lama tidak setoran (batas dari pengaturan Admin) + jadwal baru
-    const batas = await muatBatas();
-    const hariLalu = r => r ? Math.floor((Date.now() - new Date(r.tanggal + 'T00:00:00').getTime()) / 86400000) : null;
-    let notif = '';
-    [['Ziyadah', z], ['Murajaah', m]].forEach(([j, r]) => {
-        const h = hariLalu(r); if (h === null || h < batas[j].peringatan) return;
-        const merah = h >= batas[j].merah, w = merah ? 'var(--rs)' : 'var(--gdt)';
-        notif += '<div class="card" style="background:' + (merah ? 'var(--rsl)' : 'var(--gdl)') + ';box-shadow:none;padding:12px 14px;display:flex;gap:12px;align-items:center"><div style="width:38px;height:38px;border-radius:12px;background:#fff;color:' + w + ';display:flex;align-items:center;justify-content:center;flex:none">' + ic('bell', 20) + '</div><div><b style="color:' + w + '">Sudah ' + h + ' hari belum ' + j + '</b><div class="small muted">Segera setor ' + j + ' ke ustadz.</div></div></div>';
-    });
-    const { data: jadwal } = await supabaseClient.from('jadwal').select('*').order('id');
-    const dilihat = Number(localStorage.getItem('jadwal_dilihat') || 0);
-    (jadwal || []).filter(j => (!j.kelompok || !santri || j.kelompok === santri.kelompok) && new Date(j.diubah_pada || j.dibuat_pada || 0).getTime() > dilihat).slice(0, 2).forEach(j => {
-        notif += '<a href="jadwal.html" class="card" style="background:var(--pl);box-shadow:none;padding:12px 14px;display:flex;gap:12px;align-items:center;color:inherit"><div style="width:38px;height:38px;border-radius:12px;background:#fff;color:var(--p);display:flex;align-items:center;justify-content:center;flex:none">' + ic('cal', 20) + '</div><div><b style="color:var(--p)">Jadwal baru</b><div class="small muted">' + esc(j.nama_kegiatan) + (j.keterangan ? ' · ' + esc(j.keterangan) : '') + '</div></div></a>';
-    });
-    document.getElementById('notif').innerHTML = notif ? '<div class="stack">' + notif + '</div>' : '';
-
-    // grafik bulanan
-    const perBulan = {};
-    rows.forEach(s => { const b = s.tanggal.slice(0, 7); perBulan[b] = perBulan[b] || { Ziyadah: 0, Murajaah: 0 }; if (perBulan[b][s.jenis] !== undefined) perBulan[b][s.jenis]++; });
-    const lb = Object.keys(perBulan).sort().slice(-6);
-    if (window.__gb) window.__gb.destroy();
-    window.__gb = new Chart(document.getElementById('grafikBulanan'), { type: 'bar',
-        data: { labels: lb.map(b => NAMA_BULAN[+b.slice(5) - 1].slice(0, 3)), datasets: [
-            { label: 'Ziyadah', data: lb.map(b => perBulan[b].Ziyadah), backgroundColor: '#0F5C4D', borderRadius: 6, barThickness: 14 },
-            { label: 'Murajaah', data: lb.map(b => perBulan[b].Murajaah), backgroundColor: '#C9962B', borderRadius: 6, barThickness: 14 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#E4EBE8' }, border: { display: false } }, x: { grid: { display: false } } } } });
-
-    // catatan terbaru ustadz
-    const c = rows.filter(s => s.catatan).sort((a, b) => b.tanggal.localeCompare(a.tanggal))[0];
-    document.getElementById('catatan-terbaru').innerHTML = c ? '<div style="background:#FFFDF7;border-left:6px solid var(--p);border-radius:6px 18px 18px 6px;padding:12px 16px;box-shadow:var(--sh)"><div class="small muted" style="font-weight:700;letter-spacing:.04em">CATATAN TERBARU USTADZ · ' + c.tanggal.slice(8, 10) + ' ' + NAMA_BULAN[+c.tanggal.slice(5, 7) - 1].slice(0, 3).toUpperCase() + '</div><div style="font-style:italic;margin-top:5px;line-height:1.4">“' + esc(c.catatan) + '”</div>' + (c.ustadz && c.ustadz.nama ? '<div class="small muted" style="margin-top:3px;text-align:right">Paraf: ' + esc(c.ustadz.nama) + '</div>' : '') + '</div>' : '';
+if (sesi) {
+    document.getElementById('nama-user').textContent = sesi.nama;
+    document.getElementById('avatar-user').textContent =
+        inisial(sesi.nama);
 }
-if (sesi) { muatBeranda(); pantauPerubahan('jadwal', muatBeranda, 60000); pantauPerubahan('setoran', muatBeranda, 300000); }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+renderNav('dashboard-santri.html');
+
+/* LOGOUT */
+document.getElementById('btn-logout')
+.addEventListener('click', function() {
+
+    const yakin = confirm(
+        'Apakah kamu yakin ingin keluar dari akun?'
+    );
+
+    if (yakin) logout();
+
+});
+
+/* FORMAT TANGGAL */
+function formatTanggal(tanggal) {
+
+    if (!tanggal) return '-';
+
+    const d = new Date(tanggal + 'T00:00:00');
+
+    if (Number.isNaN(d.getTime())) return tanggal;
+
+    return d.toLocaleDateString('id-ID', {
+        day:'numeric',
+        month:'short',
+        year:'numeric'
+    });
+
+}
+
+/* GRAFIK */
+function buatGrafik(rows) {
+
+    const perBulan = {};
+
+    rows.forEach(s => {
+
+        if (!s.tanggal) return;
+
+        const bulan = s.tanggal.slice(0,7);
+
+        perBulan[bulan] = perBulan[bulan] || {
+            Ziyadah:0,
+            Murajaah:0
+        };
+
+        if (perBulan[bulan][s.jenis] !== undefined) {
+            perBulan[bulan][s.jenis]++;
+        }
+
+    });
+
+    const lb = Object.keys(perBulan)
+        .sort()
+        .slice(-6);
+
+    const labels = lb.map(b => {
+        const nomor = Number(b.slice(5)) - 1;
+        return NAMA_BULAN[nomor].slice(0,3);
+    });
+
+    if (window.__gb) {
+        window.__gb.destroy();
+    }
+
+    window.__gb = new Chart(
+        document.getElementById('grafikBulanan'),
+        {
+            type:'bar',
+
+            data:{
+                labels,
+
+                datasets:[
+                    {
+                        label:'Ziyadah',
+                        data:lb.map(b => perBulan[b].Ziyadah),
+                        backgroundColor:'#1D4D3E',
+                        borderRadius:6,
+                        barThickness:14
+                    },
+                    {
+                        label:'Murajaah',
+                        data:lb.map(b => perBulan[b].Murajaah),
+                        backgroundColor:'#B8862B',
+                        borderRadius:6,
+                        barThickness:14
+                    }
+                ]
+            },
+
+            options:{
+                responsive:true,
+                maintainAspectRatio:false,
+
+                plugins:{
+                    legend:{
+                        display:false
+                    },
+
+                    tooltip:{
+                        backgroundColor:'#174D3E',
+                        padding:10,
+                        cornerRadius:8
+                    }
+                },
+
+                scales:{
+                    y:{
+                        beginAtZero:true,
+                        ticks:{
+                            precision:0,
+                            font:{size:10}
+                        },
+                        grid:{
+                            color:'#EFE7D6'
+                        },
+                        border:{
+                            display:false
+                        }
+                    },
+
+                    x:{
+                        ticks:{
+                            font:{size:10}
+                        },
+                        grid:{
+                            display:false
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    if (!lb.length) {
+        document.getElementById('grafikBulanan').style.opacity = '.35';
+    } else {
+        document.getElementById('grafikBulanan').style.opacity = '1';
+    }
+
+}
+
+/* POSISI TERAKHIR */
+function tampilPosisi(rows) {
+
+    const terakhir = jenis => {
+
+        return rows
+            .filter(s => s.jenis === jenis && s.tanggal)
+            .sort((a,b) =>
+                b.tanggal.localeCompare(a.tanggal)
+            )[0];
+
+    };
+
+    const formatSetoran = r => {
+
+        if (!r) {
+            return '<span class="muted">Belum ada data</span>';
+        }
+
+        return `
+            ${esc(r.surah || '-')}
+            ayat ${esc(r.ayat_mulai ?? '-')}
+            – ${esc(r.ayat_selesai ?? '-')}
+            <div class="muted small">
+                ${esc(formatTanggal(r.tanggal))}
+            </div>
+        `;
+
+    };
+
+    const z = terakhir('Ziyadah');
+    const m = terakhir('Murajaah');
+
+    document.getElementById('posisi-terakhir').innerHTML = `
+
+        <div class="posisi-item">
+
+            <div class="posisi-icon">
+                ${ic('book-open',20)}
+            </div>
+
+            <div class="posisi-info">
+                <b>Ziyadah</b>
+                <div>${formatSetoran(z)}</div>
+            </div>
+
+        </div>
+
+        <div class="posisi-item">
+
+            <div class="posisi-icon emas">
+                ${ic('refresh-cw',20)}
+            </div>
+
+            <div class="posisi-info">
+                <b>Murajaah</b>
+                <div>${formatSetoran(m)}</div>
+            </div>
+
+        </div>
+
+    `;
+
+}
+
+/* NOTIFIKASI SETORAN */
+async function buatNotifSetoran(rows) {
+
+    const batas = await muatBatas();
+
+    let html = '';
+
+    const terakhir = jenis => {
+
+        return rows
+            .filter(s => s.jenis === jenis && s.tanggal)
+            .sort((a,b) =>
+                b.tanggal.localeCompare(a.tanggal)
+            )[0];
+
+    };
+
+    const hariLalu = r => {
+
+        if (!r) return null;
+
+        const t = new Date(
+            r.tanggal + 'T00:00:00'
+        ).getTime();
+
+        return Math.max(
+            0,
+            Math.floor((Date.now() - t) / 86400000)
+        );
+
+    };
+
+    [['Ziyadah',terakhir('Ziyadah')],
+     ['Murajaah',terakhir('Murajaah')]]
+    .forEach(([jenis,r]) => {
+
+        const h = hariLalu(r);
+
+        if (h === null || h < batas[jenis].peringatan) {
+            return;
+        }
+
+        const merah = h >= batas[jenis].merah;
+
+        html += `
+
+            <div class="notif-card">
+
+                <div class="notif-icon ${merah ? 'merah' : ''}">
+                    ${ic('bell',20)}
+                </div>
+
+                <div class="notif-content">
+
+                    <b style="color:${merah ? 'var(--rs)' : 'var(--gdt)'}">
+                        Sudah ${h} hari belum ${jenis}
+                    </b>
+
+                    <small>
+                        Segera setor ${jenis} kepada ustadz.
+                    </small>
+
+                </div>
+
+            </div>
+
+        `;
+
+    });
+
+    return html;
+
+}
+
+/* PEMBERITAHUAN */
+async function buatPemberitahuan() {
+
+    const hasil = await supabaseClient
+        .from('pemberitahuan')
+        .select('id,judul,isi,dibuat_pada')
+        .order('dibuat_pada', {
+            ascending:false
+        })
+        .limit(3);
+
+    if (hasil.error) {
+
+        return `
+            <div class="card gagal">
+                Gagal memuat pemberitahuan:
+                ${esc(hasil.error.message)}
+            </div>
+        `;
+
+    }
+
+    let html = '';
+
+    (hasil.data || []).forEach(p => {
+
+        const waktu = p.dibuat_pada
+            ? new Date(p.dibuat_pada)
+                .toLocaleDateString('id-ID',{
+                    day:'numeric',
+                    month:'short',
+                    year:'numeric'
+                })
+            : '';
+
+        html += `
+
+            <a href="pemberitahuan.html"
+               class="notif-card">
+
+                <div class="notif-icon hijau">
+                    ${ic('bell',20)}
+                </div>
+
+                <div class="notif-content">
+
+                    <b>${esc(p.judul)}</b>
+
+                    <small>
+                        ${esc(p.isi)}
+                        ${waktu ? ' · ' + esc(waktu) : ''}
+                    </small>
+
+                </div>
+
+                <span class="muted">›</span>
+
+            </a>
+
+        `;
+
+    });
+
+    await perbaruiBadgePemberitahuan(sesi);
+
+    return html;
+
+}
+
+/* CATATAN USTADZ */
+function tampilCatatan(rows) {
+
+    const c = rows
+        .filter(s => s.catatan)
+        .sort((a,b) =>
+            b.tanggal.localeCompare(a.tanggal)
+        )[0];
+
+    if (!c) {
+
+        document.getElementById('catatan-terbaru').innerHTML = `
+            <div class="dashboard-empty">
+                Belum ada catatan terbaru dari ustadz.
+            </div>
+        `;
+
+        return;
+    }
+
+    document.getElementById('catatan-terbaru').innerHTML = `
+
+        <div class="catatan-card">
+
+            <div class="catatan-label">
+                CATATAN TERBARU USTADZ
+                · ${esc(formatTanggal(c.tanggal))}
+            </div>
+
+            <div class="catatan-isi">
+                “${esc(c.catatan)}”
+            </div>
+
+            ${
+                c.ustadz && c.ustadz.nama
+                ? `
+                    <div class="catatan-ustadz">
+                        Paraf: ${esc(c.ustadz.nama)}
+                    </div>
+                `
+                : ''
+            }
+
+        </div>
+
+    `;
+
+}
+
+/* MUAT DASHBOARD */
+async function muatBeranda() {
+
+    if (!sesi) return;
+
+    try {
+
+        const {data:santri,error:errorSantri} =
+            await supabaseClient
+                .from('santri')
+                .select(`
+                    id,
+                    kode,
+                    nama,
+                    kelompok,
+                    kelas,
+                    halaqoh,
+                    status
+                `)
+                .eq('id',sesi.id)
+                .single();
+
+        if (errorSantri) {
+            throw errorSantri;
+        }
+
+        if (santri) {
+
+            document.getElementById('nama-user').textContent =
+                santri.nama || sesi.nama;
+
+            document.getElementById('avatar-user').textContent =
+                inisial(santri.nama || sesi.nama);
+
+            document.getElementById('info-santri').textContent =
+                (santri.kode || '-') +
+                ' · Kelompok ' + (santri.kelompok || '-');
+
+            document.getElementById('detail-user').textContent =
+                'Kelas ' + (santri.kelas || '-') +
+                ' · Halaqoh ' + (santri.halaqoh || '-');
+
+        }
+
+        // Ambil data setoran
+        let rs = await supabaseClient
+            .from('setoran')
+            .select('*, ustadz(nama)')
+            .eq('id_santri',sesi.id);
+
+        if (rs.error) {
+
+            rs = await supabaseClient
+                .from('setoran')
+                .select('*')
+                .eq('id_santri',sesi.id);
+
+        }
+
+        if (rs.error) {
+            throw rs.error;
+        }
+
+        const rows = rs.data || [];
+
+        // Posisi hafalan
+        tampilPosisi(rows);
+
+        // Notifikasi
+        const [notifSetoran,notifPengumuman] =
+            await Promise.all([
+                buatNotifSetoran(rows),
+                buatPemberitahuan()
+            ]);
+
+        const gabungan =
+            notifSetoran + notifPengumuman;
+
+        document.getElementById('notif').innerHTML =
+            gabungan
+            ? gabungan
+            : `
+                <div class="dashboard-empty">
+                    Belum ada pemberitahuan terbaru.
+                </div>
+            `;
+
+        // Grafik
+        buatGrafik(rows);
+
+        // Catatan
+        tampilCatatan(rows);
+
+    } catch (err) {
+
+        console.error('Gagal memuat dashboard:',err);
+
+        document.getElementById('notif').innerHTML = `
+            <div class="card gagal">
+                Gagal memuat dashboard:
+                ${esc(err.message)}
+            </div>
+        `;
+
+    }
+
+}
+
+/* JALANKAN */
+if (sesi) {
+
+    muatBeranda();
+
+    pantauPerubahan(
+        'pemberitahuan',
+        muatBeranda,
+        60000
+    );
+
+    pantauPerubahan(
+        'setoran',
+        muatBeranda,
+        300000
+    );
+
+}
+
+/* SERVICE WORKER */
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+}
 </script>
+
 </body>
 </html>
