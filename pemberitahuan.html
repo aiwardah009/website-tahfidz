@@ -138,7 +138,7 @@ async function muatPemberitahuan() {
     }
     const rows = hasil.data || [];
     tampilDaftar(rows);
-    if (sesi.role === 'Santri') {
+    {
         const terakhirDibaca = rows.reduce((terakhir, p) => {
             const waktu = p.dibuat_pada ? new Date(p.dibuat_pada).getTime() : 0;
             return waktu > terakhir ? waktu : terakhir;
@@ -147,7 +147,8 @@ async function muatPemberitahuan() {
             kunciPemberitahuanDilihat(sesi),
             new Date(terakhirDibaca || Date.now()).toISOString()
         );
-        await perbaruiBadgePemberitahuan(sesi);
+        if (sesi.role === 'Santri') await perbaruiBadgePemberitahuan(sesi);
+        const dk=document.getElementById('hk-dot'); if (dk) dk.hidden = true;
     }
 }
 

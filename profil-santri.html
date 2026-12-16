@@ -3,77 +3,498 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F7F2E8">
+<meta name="theme-color" content="#1D4D3E">
 <title>Profil Santri</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
+<style>
+  /* ---------- wrapper konten agar rata & penuh ---------- */
+  .pf-wrap{
+    width:100%;
+    max-width:none;
+    padding:16px 20px 36px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    box-sizing:border-box;
+  }
+
+  /* ---------- header card selaras dashboard ---------- */
+  .pf-hero{
+    position:relative;
+    width:100%;
+    padding:22px 24px;
+    border-radius:18px;
+    background:linear-gradient(120deg, #F6EBD2 0%, #EFE0BE 100%);
+    border:1px solid rgba(184, 134, 43, 0.22);
+    color:var(--d, #12382C);
+    box-sizing:border-box;
+  }
+  .pf-eb{
+    font-size:12px;
+    font-weight:700;
+    color:var(--gdt, #8F651E);
+    margin-bottom:8px;
+  }
+  .pf-who{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .pf-av{
+    flex:none;
+    width:52px;
+    height:52px;
+    border-radius:14px;
+    background:#E8C983;
+    color:#12382C;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font:700 20px/1 var(--serif, Georgia, serif);
+  }
+  .pf-who h1{
+    font:700 24px/1.2 var(--serif, Georgia, serif);
+    color:var(--d, #12382C);
+    margin:0;
+  }
+  .pf-who small{
+    display:block;
+    margin-top:4px;
+    font-size:13px;
+    color:var(--mut, #68736E);
+  }
+  .pf-tags{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:12px;
+  }
+  .pf-tag{
+    padding:4px 11px;
+    border-radius:999px;
+    background:rgba(255,255,255,0.72);
+    border:1px solid rgba(18, 56, 44, 0.1);
+    color:var(--d, #12382C);
+    font-size:12px;
+    font-weight:600;
+  }
+
+  /* ---------- strip angka ---------- */
+  .pf-strip{
+    width:100%;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    background:#fff;
+    border:1px solid var(--ln, #E6E2D8);
+    border-radius:16px;
+    box-shadow:0 4px 14px rgba(0,0,0,.03);
+    padding:14px 6px;
+    box-sizing:border-box;
+  }
+  .pf-strip div{
+    text-align:center;
+    padding:2px 8px;
+    border-left:1px solid var(--ln, #E6E2D8);
+  }
+  .pf-strip div:first-child{border-left:0}
+  .pf-strip b{
+    display:block;
+    font:700 22px/1.15 var(--serif, Georgia, serif);
+    color:var(--d, #12382C);
+  }
+  .pf-strip span{
+    display:block;
+    margin-top:3px;
+    font-size:12px;
+    font-weight:600;
+    color:var(--mut, #68736E);
+  }
+
+  /* ---------- isi & grid rata penuh ---------- */
+  .pf-main{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .pf-grid-2{
+    width:100%;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:16px;
+    align-items:stretch;
+  }
+  @media (min-width:768px){
+    .pf-grid-2{
+      grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  .pf-sec{
+    width:100%;
+    background:#fff;
+    border:1px solid var(--ln, #E6E2D8);
+    border-radius:16px;
+    padding:18px 20px;
+    box-shadow:0 4px 14px rgba(0,0,0,.03);
+    box-sizing:border-box;
+  }
+  .pf-h{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font:700 17px/1.3 var(--serif, Georgia, serif);
+    color:var(--d, #12382C);
+    margin:0 0 14px;
+  }
+  .pf-h::before{
+    content:"";
+    width:4px;
+    height:17px;
+    border-radius:4px;
+    background:var(--gd, #C8963E);
+  }
+  .pf-h small{
+    margin-left:auto;
+    font:600 12px var(--sans, system-ui, sans-serif);
+    color:var(--mut, #68736E);
+  }
+
+  .pf-pos{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+  }
+  @media (min-width:600px){
+    .pf-pos{
+      grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+  .pf-row{
+    display:flex;
+    gap:12px;
+    padding:14px 16px;
+    border-radius:14px;
+    border:1px solid var(--ln, #E6E2D8);
+    background:#FAF9F5;
+  }
+  .pf-bar{flex:none;width:4px;border-radius:4px}
+  .pf-row.z .pf-bar{background:var(--p, #1D4D3E)}
+  .pf-row.m .pf-bar{background:var(--gd, #C8963E)}
+  .pf-row .lbl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .pf-row.z .lbl{color:var(--p, #1D4D3E)}
+  .pf-row.m .lbl{color:var(--gdt, #8F651E)}
+  .pf-row h3{font:700 19px/1.25 var(--serif, Georgia, serif);color:var(--d, #12382C);margin:3px 0 0}
+  .pf-row .ayat{margin-top:2px;font-size:13.5px;font-weight:600}
+  .pf-row .tgl{margin-top:4px;font-size:12px;color:var(--mut, #68736E)}
+  .pf-row .kosong{margin-top:4px;font-size:13px;color:var(--mut, #68736E)}
+
+  .pf-chart{position:relative;height:215px;width:100%}
+
+  .pf-pred{display:flex;align-items:center;justify-content:center;gap:24px;min-height:185px}
+  .pf-donut{position:relative;flex:none;width:140px;height:140px}
+  .pf-donut-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+  .pf-donut-c b{font:700 25px/1 var(--serif, Georgia, serif);color:var(--d, #12382C)}
+  .pf-donut-c span{font-size:11px;color:var(--mut, #68736E);margin-top:2px}
+  .pf-leg{display:flex;flex-direction:column;gap:12px;flex:1;max-width:190px}
+  .pf-leg div{display:flex;align-items:center;gap:10px}
+  .pf-leg i{width:12px;height:12px;border-radius:4px;flex:none}
+  .pf-leg b{font:700 20px/1 var(--serif, Georgia, serif);color:var(--d, #12382C);min-width:26px}
+  .pf-leg span{color:var(--mut, #68736E);font-size:13px;font-weight:600}
+
+  .pf-list{display:flex;flex-direction:column}
+  .pf-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--ln, #E6E2D8)}
+  .pf-item:last-child{border-bottom:0;padding-bottom:0}
+  .pf-item:first-child{padding-top:0}
+  .pf-dot{flex:none;width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font:700 14px var(--serif, Georgia, serif)}
+  .pf-dot.z{background:var(--pl, #E7F0EC);color:var(--p, #1D4D3E)}
+  .pf-dot.m{background:var(--gdi, #FBF3E4);color:var(--gdt, #8F651E)}
+  .pf-dot.u{background:#EFEBE0;color:var(--ink, #1E2421)}
+  .pf-dot.l{background:var(--pl, #E7F0EC);color:var(--p, #1D4D3E)}
+  .pf-dot.r{background:var(--rsl, #FCECE9);color:var(--rs, #B63A2B)}
+  .pf-item .isi{flex:1;min-width:0}
+  .pf-item b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pf-item small{display:block;font-size:12px;color:var(--mut, #68736E);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pf-kosong{padding:12px 0;font-size:13.5px;color:var(--mut, #68736E)}
+  .pf-back{align-self:flex-start}
+
+  @media (max-width:560px){
+    .pf-wrap{padding:12px 14px 88px}
+    .pf-strip{grid-template-columns:repeat(2,1fr);gap:10px 0}
+    .pf-strip div:nth-child(3){border-left:0}
+  }
+</style>
 </head>
 <body>
-<header class="hero" data-sky><div class="hero-in"><div class="eyebrow">Profil Santri</div><h1><span id="nama-santri">—</span></h1><div class="hero-sub" id="hero-sub"></div></div></header>
-<main class="wrap">
-  <div class="small muted" id="info-dasar" style="margin-top:-2px"></div>
-  <div class="card" id="posisi-terakhir" style="line-height:1.8"></div>
-  <div class="card"><canvas id="grafikBulanan"></canvas></div>
-  <div class="card"><canvas id="grafikPredikat"></canvas></div>
-  <a class="btn sec sm no-print" href="dashboard-santri.html">Kembali ke Beranda</a>
-</main>
+
+<div class="pf-wrap">
+  <header class="pf-hero">
+    <div class="pf-eb">Profil Santri</div>
+    <div class="pf-who">
+      <div class="pf-av" id="avatar">—</div>
+      <div>
+        <h1 id="nama-santri">—</h1>
+        <small id="info-singkat"></small>
+      </div>
+    </div>
+    <div class="pf-tags" id="tags"></div>
+  </header>
+
+  <section class="pf-strip" id="ringkasan"></section>
+
+  <main class="pf-main">
+    <section class="pf-sec">
+      <h2 class="pf-h">Posisi Terakhir</h2>
+      <div class="pf-pos" id="posisi-terakhir"></div>
+    </section>
+
+    <div class="pf-grid-2">
+      <section class="pf-sec">
+        <h2 class="pf-h">Setoran 6 Bulan Terakhir</h2>
+        <div class="pf-chart"><canvas id="grafikBulanan"></canvas></div>
+      </section>
+
+      <section class="pf-sec">
+        <h2 class="pf-h">Perbandingan Predikat</h2>
+        <div id="area-predikat"></div>
+      </section>
+    </div>
+
+    <div class="pf-grid-2">
+      <section class="pf-sec">
+        <h2 class="pf-h">Hasil Ujian <small id="ujian-ringkas"></small></h2>
+        <div class="pf-list" id="hasil-ujian"></div>
+      </section>
+
+      <section class="pf-sec">
+        <h2 class="pf-h">Riwayat Terbaru</h2>
+        <div class="pf-list" id="riwayat"></div>
+      </section>
+    </div>
+
+    <a class="btn sec sm no-print pf-back" href="dashboard-santri.html">Kembali ke Beranda</a>
+  </main>
+</div>
+
 <nav class="nav" id="nav"></nav>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
+const sesi = requireRole('Santri');
+renderNav('profil-santri.html');
 
-        const sesi = requireRole('Santri');
-        renderNav('profil-santri.html');
+const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const NAMA_UJIAN = {
+    'Ujian Setengah Juz': 'Ujian ½ Juz',
+    'Tasmi': "Tasmi'",
+    'Sambung Ayat': 'Sambung Ayat',
+    'Tebak Ayat': 'Tebak Ayat'
+};
 
-        async function muatProfil() {
-            const { data: santri } = await supabaseClient.from('santri').select('id,kode,nama,kelompok,kelas,halaqoh,status').eq('id', sesi.id).single();
-            document.getElementById('nama-santri').textContent = santri.nama;
-            document.getElementById('info-dasar').textContent = `Kelompok ${santri.kelompok} — Kelas ${santri.kelas || '-'}`;
+function parseTgl(t) {
+    const [y, m, d] = String(t).split('-').map(Number);
+    return new Date(y, m - 1, d);
+}
+function fmtTgl(t) {
+    const d = parseTgl(t);
+    return d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear();
+}
+function selisihHari(t) {
+    const n = new Date();
+    const hariIni = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    return Math.round((hariIni - parseTgl(t)) / 86400000);
+}
+function teksHari(n) {
+    if (n <= 0) return 'hari ini';
+    if (n === 1) return 'kemarin';
+    return n + ' hari lalu';
+}
+function judulKata(s) {
+    return String(s || '').replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1));
+}
+function ayatAkhir(s) {
+    return s.ayat_selesai ?? s.ayat_akhir;
+}
+function adalahUjian(s) {
+    return s.jenis !== 'Ziyadah' && s.jenis !== 'Murajaah';
+}
 
-            const { data: semuaSetoran } = await supabaseClient.from('setoran').select('*').eq('id_santri', sesi.id);
+function barisPosisi(kelas, label, data) {
+    if (!data) {
+        return '<div class="pf-row ' + kelas + '"><div class="pf-bar"></div><div>' +
+               '<div class="lbl">' + label + '</div><div class="kosong">Belum ada data</div></div></div>';
+    }
+    return '<div class="pf-row ' + kelas + '"><div class="pf-bar"></div><div>' +
+           '<div class="lbl">' + label + '</div>' +
+           '<h3>' + esc(judulKata(data.surah)) + '</h3>' +
+           '<div class="ayat">Ayat ' + esc(data.ayat_mulai) + '–' + esc(ayatAkhir(data)) + '</div>' +
+           '<div class="tgl">' + esc(fmtTgl(data.tanggal)) + ' · ' + esc(teksHari(selisihHari(data.tanggal))) + '</div>' +
+           '</div></div>';
+}
 
-            const terakhir = (jenis) => {
-                const list = (semuaSetoran || []).filter(s => s.jenis === jenis).sort((a,b) => b.tanggal.localeCompare(a.tanggal));
-                return list.length > 0
-                    ? `${esc(list[0].surah)} ayat ${esc(list[0].ayat_mulai)}-${esc(list[0].ayat_selesai)} (${esc(list[0].tanggal)})`
-                    : 'Belum ada data';
-            };
-            document.getElementById('posisi-terakhir').innerHTML =
-                `<strong>Posisi Terakhir</strong><br>Ziyadah: ${terakhir('Ziyadah')}<br>Murajaah: ${terakhir('Murajaah')}`;
+async function muatProfil() {
+    const { data: santri, error: errSantri } = await supabaseClient
+        .from('santri')
+        .select('id,kode,nama,kelompok,kelas,halaqoh,status')
+        .eq('id', sesi.id)
+        .single();
 
-            // Grafik bulanan
-            const perBulan = {};
-            (semuaSetoran || []).forEach(s => {
-                const bulan = s.tanggal.slice(0, 7);
-                if (!perBulan[bulan]) perBulan[bulan] = { Ziyadah: 0, Murajaah: 0 };
-                if (perBulan[bulan][s.jenis] !== undefined) perBulan[bulan][s.jenis]++;
-            });
-            const labelBulan = Object.keys(perBulan).sort();
-            new Chart(document.getElementById('grafikBulanan'), {
-                type: 'bar',
-                data: {
-                    labels: labelBulan,
-                    datasets: [
-                        { label: 'Ziyadah', data: labelBulan.map(b => perBulan[b].Ziyadah), backgroundColor: '#1D4D3E' },
-                        { label: 'Murajaah', data: labelBulan.map(b => perBulan[b].Murajaah), backgroundColor: '#B8862B' }
-                    ]
-                },
-                options: { plugins: { title: { display: true, text: 'Jumlah Setoran per Bulan' } } }
-            });
+    if (errSantri || !santri) {
+        document.getElementById('info-singkat').textContent = 'Profil tidak dapat dimuat.';
+        return;
+    }
 
-            // Grafik predikat
-            const jumlahPredikat = { Lulus: 0, Ulang: 0 };
-            (semuaSetoran || []).forEach(s => jumlahPredikat[s.predikat]++);
-            new Chart(document.getElementById('grafikPredikat'), {
-                type: 'pie',
-                data: { labels: ['Lulus', 'Ulang'], datasets: [{ data: [jumlahPredikat.Lulus, jumlahPredikat.Ulang], backgroundColor: ['#1D4D3E', '#B63A2B'] }] },
-                options: { plugins: { title: { display: true, text: 'Perbandingan Predikat' } } }
-            });
+    const { data: hasil, error: errSetoran } = await supabaseClient
+        .from('setoran')
+        .select('*')
+        .eq('id_santri', sesi.id);
+
+    if (errSetoran) {
+        document.getElementById('posisi-terakhir').innerHTML =
+            '<div class="pesan gagal" style="display:block">Gagal memuat data setoran: ' + esc(errSetoran.message) + '</div>';
+        return;
+    }
+
+    const semua = (hasil || []).slice().sort((a, b) =>
+        b.tanggal.localeCompare(a.tanggal) || (b.id - a.id));
+
+    /* ---------- header ---------- */
+    const inisial = (santri.nama || '?').trim().split(/\s+/).slice(0, 2)
+        .map(k => k.charAt(0).toUpperCase()).join('');
+    document.getElementById('avatar').textContent = inisial;
+    document.getElementById('nama-santri').textContent = santri.nama;
+    document.title = 'Profil ' + santri.nama;
+
+    const terbaru = semua[0];
+    document.getElementById('info-singkat').textContent = terbaru
+        ? 'Setoran terakhir ' + teksHari(selisihHari(terbaru.tanggal))
+        : 'Belum ada setoran tercatat';
+
+    document.getElementById('tags').innerHTML = [
+        santri.kode ? 'Kode ' + santri.kode : '',
+        santri.kelompok ? 'Kelompok ' + santri.kelompok : '',
+        santri.kelas ? 'Kelas ' + santri.kelas : '',
+        santri.halaqoh ? 'Halaqoh ' + santri.halaqoh : ''
+    ].filter(Boolean).map(t => '<span class="pf-tag">' + esc(t) + '</span>').join('');
+
+    /* ---------- angka ringkasan ---------- */
+    const total = semua.length;
+    const nZ = semua.filter(s => s.jenis === 'Ziyadah').length;
+    const nM = semua.filter(s => s.jenis === 'Murajaah').length;
+    const nLulus = semua.filter(s => s.predikat === 'Lulus').length;
+    const nUlang = semua.filter(s => s.predikat === 'Ulang').length;
+    const persenLulus = total ? Math.round((nLulus / total) * 100) : 0;
+
+    document.getElementById('ringkasan').innerHTML =
+        '<div><b>' + total + '</b><span>Setoran</span></div>' +
+        '<div><b>' + persenLulus + '%</b><span>Lulus</span></div>' +
+        '<div><b>' + nZ + '</b><span>Ziyadah</span></div>' +
+        '<div><b>' + nM + '</b><span>Murajaah</span></div>';
+
+    /* ---------- posisi terakhir ---------- */
+    document.getElementById('posisi-terakhir').innerHTML =
+        barisPosisi('z', 'Ziyadah', semua.find(s => s.jenis === 'Ziyadah')) +
+        barisPosisi('m', 'Murajaah', semua.find(s => s.jenis === 'Murajaah'));
+
+    /* ---------- hasil ujian ---------- */
+    const ujian = semua.filter(adalahUjian);
+    const ujianLulus = ujian.filter(s => s.predikat === 'Lulus').length;
+    document.getElementById('ujian-ringkas').textContent = ujian.length
+        ? ujianLulus + ' lulus · ' + (ujian.length - ujianLulus) + ' ulang'
+        : '';
+
+    document.getElementById('hasil-ujian').innerHTML = ujian.slice(0, 10).map(s => {
+        const lulus = s.predikat === 'Lulus';
+        const nama = NAMA_UJIAN[s.jenis] || s.jenis;
+        return '<div class="pf-item">' +
+               '<div class="pf-dot ' + (lulus ? 'l' : 'r') + '">' + (lulus ? 'L' : 'U') + '</div>' +
+               '<div class="isi"><b>' + esc(nama) + '</b>' +
+               '<small>' + esc(judulKata(s.surah)) + ' · Ayat ' + esc(s.ayat_mulai) + '–' + esc(ayatAkhir(s)) +
+               ' · ' + esc(fmtTgl(s.tanggal)) + '</small></div>' +
+               '<span class="chip ' + (lulus ? '' : 'rs') + '">' + esc(s.predikat) + '</span></div>';
+    }).join('') || '<div class="pf-kosong">Belum ada hasil ujian.</div>';
+
+    /* ---------- grafik 6 bulan ---------- */
+    const now = new Date();
+    const daftarBulan = [];
+    for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        daftarBulan.push({
+            key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'),
+            label: BLN[d.getMonth()]
+        });
+    }
+    const hitung = jenis => daftarBulan.map(b =>
+        semua.filter(s => s.jenis === jenis && s.tanggal.slice(0, 7) === b.key).length);
+
+    new Chart(document.getElementById('grafikBulanan'), {
+        type: 'bar',
+        data: {
+            labels: daftarBulan.map(b => b.label),
+            datasets: [
+                { label: 'Ziyadah', data: hitung('Ziyadah'), backgroundColor: '#1D4D3E', borderRadius: 6, maxBarThickness: 24 },
+                { label: 'Murajaah', data: hitung('Murajaah'), backgroundColor: '#B8862B', borderRadius: 6, maxBarThickness: 24 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } },
+            scales: {
+                x: { grid: { display: false }, border: { display: false } },
+                y: { beginAtZero: true, ticks: { precision: 0 }, border: { display: false }, grid: { color: '#EFE7D6' } }
+            }
         }
-        muatProfil();
-    </script>
+    });
+
+    /* ---------- donut predikat ---------- */
+    const area = document.getElementById('area-predikat');
+    if ((nLulus + nUlang) === 0) {
+        area.innerHTML = '<div class="pf-kosong">Belum ada data predikat.</div>';
+    } else {
+        area.innerHTML =
+            '<div class="pf-pred">' +
+              '<div class="pf-donut"><canvas id="grafikPredikat"></canvas>' +
+                '<div class="pf-donut-c"><b>' + persenLulus + '%</b><span>Lulus</span></div></div>' +
+              '<div class="pf-leg">' +
+                '<div><i style="background:#1D4D3E"></i><b>' + nLulus + '</b><span>Lulus</span></div>' +
+                '<div><i style="background:#B63A2B"></i><b>' + nUlang + '</b><span>Ulang</span></div>' +
+              '</div>' +
+            '</div>';
+        new Chart(document.getElementById('grafikPredikat'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Lulus', 'Ulang'],
+                datasets: [{ data: [nLulus, nUlang], backgroundColor: ['#1D4D3E', '#B63A2B'], borderWidth: 0 }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '72%',
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    /* ---------- riwayat terbaru (hanya Ziyadah & Murajaah) ---------- */
+    document.getElementById('riwayat').innerHTML = semua.filter(s => !adalahUjian(s)).slice(0, 5).map(s => {
+        const lulus = s.predikat === 'Lulus';
+        const k = s.jenis === 'Ziyadah' ? 'z' : 'm';
+        return '<div class="pf-item">' +
+               '<div class="pf-dot ' + k + '">' + (k === 'z' ? 'Z' : 'M') + '</div>' +
+               '<div class="isi"><b>' + esc(judulKata(s.surah)) + '</b>' +
+               '<small>' + esc(s.jenis) + ' · Ayat ' + esc(s.ayat_mulai) + '–' + esc(ayatAkhir(s)) + ' · ' + esc(fmtTgl(s.tanggal)) + '</small></div>' +
+               '<span class="chip ' + (lulus ? '' : 'rs') + '">' + esc(s.predikat) + '</span></div>';
+    }).join('') || '<div class="pf-kosong">Belum ada riwayat setoran.</div>';
+}
+
+muatProfil();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
 </body>
 </html>

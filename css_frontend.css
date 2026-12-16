@@ -418,3 +418,105 @@ body>input{display:block}body>button{display:block;margin-top:12px;padding:12px 
 .reset-show input{width:18px;height:18px;margin:0;accent-color:var(--p)}
 .reset-form .btn-row{margin-top:2px}
 .reset-form .btn-row .btn{min-width:0;height:48px;font-size:13px}
+
+
+/* Dialog (Lupa password) */
+/* --- Dialog --- */
+.dlg-layer{position:fixed;inset:0;z-index:998;background:rgba(18,56,44,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:20px}
+.dlg{position:relative;width:100%;max-width:340px;background:#fff;border-radius:24px;padding:26px 22px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+.dlg h3{font:700 20px var(--serif);color:var(--d);margin-top:12px}
+.dlg p{font-size:14px;line-height:1.6;color:var(--mut);margin-top:6px}
+.dlg-ic{width:64px;height:64px;margin:0 auto;border-radius:50%;background:var(--gdi);color:var(--p);display:flex;align-items:center;justify-content:center}
+.dlg-ill{width:96px;height:96px;margin:0 auto;border-radius:50%;background:var(--gdi);display:flex;align-items:center;justify-content:center}
+.dlg-x{position:absolute;right:12px;top:12px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dlg-x svg{transform:rotate(45deg)}
+.dlg-act{margin-top:18px;display:flex;gap:10px}
+.dlg-act .dlg-ok{height:48px;width:100%}
+.dlg-act.two button{flex:1;height:48px;border-radius:14px;font:700 15px var(--sans);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.dlg-batal{background:#fff;border:1px solid var(--ln);color:var(--ink)}
+.dlg-keluar{background:#E04B3C;border:0;color:#fff}
+.dlg-steps{list-style:none;margin:16px 0 0;padding:0;text-align:left;display:flex;flex-direction:column;gap:10px}
+.dlg-steps li{display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--ink)}
+.dlg-steps b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--p);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+
+
+
+/* Header beranda krem-emas */
+.hero.hero-k{background:linear-gradient(135deg,#F3E8CC 0%,#EBCB83 140%);border-radius:0 0 30px 30px;padding:24px 20px 20px;margin-bottom:4px}
+.hk-top{display:flex;align-items:center;gap:12px}
+.hk-av{flex:none;width:54px;height:54px;border-radius:50%;background:#fff;border:2px solid #EBCB83;color:var(--d);font:700 18px var(--serif);display:flex;align-items:center;justify-content:center}
+.hk-nama{flex:1;min-width:0}
+.hk-nama .eyebrow{font-size:12px;font-weight:700;color:#85601A}
+.hk-nama h1{font:700 22px/1.2 var(--serif);color:var(--d);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hk-bell{flex:none;position:relative;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.72);color:var(--d);display:flex;align-items:center;justify-content:center}
+.hk-bell:hover{background:#fff;text-decoration:none}
+.hk-dot{position:absolute;right:9px;top:9px;width:9px;height:9px;border-radius:50%;background:#E04B3C;border:2px solid #fff}
+.hk-bot{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.hk-chip{background:#fff;color:#85601A;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700}
+.hk-bot .sync{margin:0;background:rgba(255,255,255,.72);border-color:transparent;padding:5px 12px}
+.hk-nama .hk-tgl{font-size:12px;color:#6B5320;margin-top:2px}
+
+
+/* Header krem-emas untuk halaman lain */
+.hero:not(.hero-k){background:linear-gradient(135deg,#F3E8CC 0%,#EBCB83 140%);border-radius:0 0 30px 30px;padding:24px 20px 22px;margin-bottom:4px}
+.hero:not(.hero-k) .eyebrow{color:#85601A;font-weight:700}
+.hero:not(.hero-k) .hero-sub{color:#6B5320}
+.hero:not(.hero-k) .logo-mark{top:22px;background:#fff;color:var(--d);border:2px solid #EBCB83;border-radius:50%}
+
+
+/* ============================================================
+   Layar komputer (>= 1100px): menu di samping, isi memanfaatkan lebar layar.
+   HP dan tablet tetap memakai tampilan mobile dengan menu bawah.
+   ============================================================ */
+@media screen and (min-width: 1100px) {
+    :root{--sbw:240px}
+    body:has(#nav){padding-left:var(--sbw);padding-bottom:48px}
+    body:has(#nav)::before,body:has(#nav)::after{box-sizing:border-box;position:fixed;left:0;width:var(--sbw);z-index:51;pointer-events:none}
+    body:has(#nav)::before{content:"Tahfidz Darussalam";top:0;padding:30px 24px 0;font:700 19px/1.25 var(--serif);color:var(--d)}
+    body:has(#nav)::after{content:"Pondok Pesantren Darussalam Cigunder";top:78px;padding:0 24px;font-size:12px;line-height:1.4;color:var(--mut)}
+    .nav{left:0;top:0;bottom:0;transform:none;width:var(--sbw);max-width:var(--sbw);flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;padding:132px 14px 24px;border:0;border-right:1px solid var(--ln);border-radius:0;background:#FFFDF8}
+    .nav a{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;border-radius:14px;font-size:14px}
+    .nav a:hover,.nav a.on{background:var(--pl)}
+    .nav a.on::before{display:none}
+    .nav a.fab-item{order:-1;margin-bottom:14px;background:var(--p);color:#fff;box-shadow:0 6px 14px rgba(29,77,62,.22)}
+    .nav a.fab-item:hover{background:var(--d)}
+    .nav a.fab-item .pill{width:24px;height:24px;margin:0;border:0;background:none;box-shadow:none;color:#fff}
+    .nav a.fab-item .pill svg{width:22px;height:22px}
+    .savebar{left:calc(var(--sbw) + (100vw - var(--sbw)) / 2);width:min(calc(100vw - var(--sbw) - 48px),640px)}
+
+    /* header memenuhi lebar isi, teks sejajar dengan konten di bawahnya */
+    .hero,.hero.hero-k,.hero:not(.hero-k){max-width:none;margin:0 0 6px;padding:28px max(40px,calc((100% - 1040px)/2)) 24px;border-radius:0 0 32px 32px}
+    .hero h1{font-size:30px}
+    .hero-in{max-width:1040px;margin:0 auto}
+    .hero:not(.hero-k) .logo-mark{right:max(40px,calc((100% - 1040px)/2));top:26px}
+    .hero.hero-k h1{font-size:26px}
+    .hk-top,.hk-bot{max-width:1040px;margin-left:auto;margin-right:auto}
+    .hk-bot{margin-top:16px}
+    .wrap{width:min(100%,1120px)}
+}
+
+
+/* Login baru */
+/* --- Login --- */
+.lg{max-width:440px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative}
+.lg-scene{height:210px;position:relative;overflow:hidden}
+.lg-scene svg{display:block}
+.lg-curve{position:absolute;left:-10%;right:-10%;bottom:-1px;height:44px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
+.lg-body{padding:0 24px 28px;margin-top:-34px;position:relative;z-index:2}
+.lg-brand{text-align:center}
+.lg-emblem{width:72px;height:72px;margin:0 auto;border-radius:22px;background:#fff;border:1px solid var(--ln);box-shadow:0 8px 20px rgba(60,45,10,.12);display:flex;align-items:center;justify-content:center}
+.lg-brand h1{font:700 26px/1.2 var(--serif);color:var(--d);margin-top:12px}
+.lg-brand p{font-size:13px;color:var(--gdt,#8A6314);margin-top:2px;font-weight:600}
+.lg-body h2{font:700 22px var(--serif);color:var(--d);margin-top:24px}
+.lg-sub{font-size:14px;color:var(--mut);margin:2px 0 16px}
+.lg-fld{display:block}
+.lg-cap{display:block;font-size:12px;font-weight:700;color:var(--mut)}
+.lg-btn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px}
+.lg-lupa{display:block;margin:14px auto 0;border:0;background:none;color:var(--p);font:700 14px var(--sans);cursor:pointer;padding:6px 10px}
+.lg-note{margin-top:8px;font-size:12px;line-height:1.6;color:var(--mut);text-align:center}
+.lg-quote{margin-top:22px;text-align:center;font:italic 13px/1.6 var(--serif);color:var(--d)}
+.lg-quote small{display:block;font:600 11px var(--sans);color:var(--mut);margin-top:4px;font-style:normal}
+.lg-orn{display:block;width:80px;height:10px;margin:0 auto 10px;background:linear-gradient(var(--gd),var(--gd)) left center/30px 1px no-repeat,linear-gradient(var(--gd),var(--gd)) right center/30px 1px no-repeat;position:relative}
+.lg-orn::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;background:var(--gd);transform:translate(-50%,-50%) rotate(45deg)}
+@media (min-width:768px){.lg{margin-top:5vh;min-height:0;border-radius:32px;overflow:hidden;box-shadow:0 20px 50px rgba(60,45,10,.14);background:var(--bg)}}
+

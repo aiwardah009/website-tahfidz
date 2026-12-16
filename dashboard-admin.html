@@ -470,60 +470,7 @@ function gambar() {
 
     }).join('');
 }
-function tombolPeringatan(d) {
-    // Prioritaskan WhatsApp wali santri
-    // Jika kosong, gunakan WhatsApp santri
-    const nomor = d.wa_wali || d.wa_santri;
-
-    if (!nomor) {
-        return `
-            <span style="color:#999;font-size:11px">
-                Nomor WA kosong
-            </span>
-        `;
-    }
-
-    let hp = String(nomor).replace(/\D/g, '');
-
-    if (hp.startsWith('0')) {
-        hp = '62' + hp.substring(1);
-    } else if (!hp.startsWith('62')) {
-        hp = '62' + hp;
-    }
-
-    const pesan = `Assalamu'alaikum warahmatullahi wabarakatuh.
-
-Yth. Bapak/Ibu Wali Santri,
-
-Kami ingin menyampaikan bahwa ananda ${d.nama} memerlukan perhatian terkait perkembangan hafalannya.
-
-Mohon kerja sama Bapak/Ibu untuk memberikan pendampingan dan motivasi kepada ananda di rumah.
-
-Terima kasih atas perhatian dan kerja samanya.
-
-Wassalamu'alaikum warahmatullahi wabarakatuh.`;
-
-    const url = 'https://wa.me/' + hp +
-        '?text=' + encodeURIComponent(pesan);
-
-    return `
-        <a href="${url}"
-           target="_blank"
-           rel="noopener noreferrer"
-           style="
-             background:#25D366;
-             color:white;
-             padding:8px 12px;
-             border-radius:9px;
-             text-decoration:none;
-             font-size:12px;
-             font-weight:600;
-             white-space:nowrap;
-           ">
-           <span>✆ Pesan WA</span>
-        </a>
-    `;
-}
+// tombolPeringatan() memakai versi bersama di js/pengaturan.js (pesan WA berisi jumlah hari belum setor)
 function tampilPerhatian() {
 
   document.getElementById('stat-perhatian').textContent =
