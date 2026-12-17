@@ -143,12 +143,18 @@ async function muatPemberitahuan() {
             const waktu = p.dibuat_pada ? new Date(p.dibuat_pada).getTime() : 0;
             return waktu > terakhir ? waktu : terakhir;
         }, 0);
-        localStorage.setItem(
-            kunciPemberitahuanDilihat(sesi),
-            new Date(terakhirDibaca || Date.now()).toISOString()
-        );
-        if (sesi.role === 'Santri') await perbaruiBadgePemberitahuan(sesi);
-        const dk=document.getElementById('hk-dot'); if (dk) dk.hidden = true;
+        if (terakhirDibaca) {
+            localStorage.setItem(
+                kunciPemberitahuanDilihat(sesi),
+                new Date(terakhirDibaca).toISOString()
+            );
+        }
+        if (sesi.role === 'Santri') {
+            tandaiPemberitahuanDilihat(sesi);
+        } else {
+            const dot = document.getElementById('hk-dot');
+            if (dot) dot.hidden = true;
+        }
     }
 }
 

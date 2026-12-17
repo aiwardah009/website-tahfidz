@@ -279,11 +279,10 @@ GRANT SELECT
     ON public.jadwal TO authenticated;
 GRANT INSERT (nama_kegiatan, kelompok, halaqoh, keterangan, tanggal, waktu, id_pembuat)
     ON public.jadwal TO authenticated;
-GRANT SELECT
+GRANT SELECT, INSERT, UPDATE
     ON public.pengaturan TO authenticated;
-GRANT INSERT (jenis, batas_peringatan, batas_merah, updated_by, updated_at),
-    UPDATE (batas_peringatan, batas_merah, updated_by, updated_at)
-    ON public.pengaturan TO authenticated;
+GRANT USAGE, SELECT
+    ON SEQUENCE public.pengaturan_id_seq TO authenticated;
 GRANT SELECT (user_id, username, app_role, santri_id, ustadz_id, is_active, created_at)
     ON public.app_profiles TO authenticated;
 

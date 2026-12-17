@@ -198,6 +198,38 @@
     gap: 8px;
 }
 
+.profil-ekspor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid rgba(23,77,62,.12);
+    border-radius: 14px;
+    background: #EAF1EC;
+}
+
+.profil-ekspor .profil-section-title {
+    margin: 0;
+}
+
+.profil-ekspor .report-date-grid {
+    gap: 8px;
+    margin-top: 0;
+}
+
+.profil-ekspor .report-date-grid input {
+    height: 44px;
+}
+
+.profil-ekspor .btn {
+    margin-top: 2px;
+}
+
+.profil-ekspor .btn:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
 .profil-dialog a {
     text-decoration: none;
 }
@@ -385,18 +417,13 @@
     </section>
 
     <p class="santri-keterangan">
-        Klik nama atau kartu santri untuk melihat profil dan riwayat setoran.
+        Klik santri untuk membuka profil dan mengekspor buku Mutabaah serta ujian miliknya.
     </p>
 
-    <!-- EKSPOR -->
+    <!-- EKSPOR DAFTAR -->
     <div class="btn-row no-print">
-        <button type="button" class="btn sm" onclick="window.print()">
-            <span data-ic="dl"></span>
-            Ekspor PDF
-        </button>
-
-        <button type="button" class="btn sec sm" onclick="unduhCSV()">
-            Ekspor CSV
+        <button type="button" class="btn sec sm" onclick="unduhExcelSantri()">
+            Ekspor Excel
         </button>
     </div>
 
@@ -584,6 +611,22 @@
             <p class="muted">Belum ada riwayat.</p>
         </div>
 
+        <section class="profil-ekspor no-print">
+            <h3 class="profil-section-title">Ekspor Buku Santri</h3>
+            <p class="small muted">PDF berisi data santri ini saja, termasuk Mutabaah dan semua hasil ujian.</p>
+            <div class="report-date-grid">
+                <label for="profil-ekspor-dari">Mulai tanggal
+                    <input type="date" id="profil-ekspor-dari">
+                </label>
+                <label for="profil-ekspor-sampai">Sampai tanggal
+                    <input type="date" id="profil-ekspor-sampai">
+                </label>
+            </div>
+            <button type="button" class="btn sm" id="btn-ekspor-profil" onclick="eksporBukuSantriPDF()" disabled>
+                <span data-ic="dl"></span>Ekspor PDF Santri
+            </button>
+        </section>
+
         <p class="pesan" id="profil-pesan"></p>
 
     </div>
@@ -646,8 +689,11 @@
     </form>
 </dialog>
 
+<section id="print-report" class="print-report"></section>
+
 <nav class="nav" id="nav"></nav>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
@@ -915,6 +961,8 @@ const dialogProfil =
     document.getElementById('dialog-profil');
 
 let permintaanProfil = 0;
+let SANTRI_PROFIL_AKTIF = null;
+let RIWAYAT_PROFIL = [];
 
 async function bukaProfilSantri(id) {
 
@@ -933,6 +981,13 @@ async function bukaProfilSantri(id) {
     }
 
     const nomorPermintaan = ++permintaanProfil;
+    SANTRI_PROFIL_AKTIF = santri;
+    RIWAYAT_PROFIL = [];
+    document.getElementById('btn-ekspor-profil').disabled = true;
+    document.getElementById('profil-ekspor-dari').value = '';
+    document.getElementById('profil-ekspor-sampai').value = '';
+    document.getElementById('profil-pesan').textContent = '';
+    document.getElementById('profil-pesan').style.display = 'none';
 
     // Identitas
     document.getElementById('profil-avatar').textContent =
@@ -996,18 +1051,33 @@ async function bukaProfilSantri(id) {
     }
 
     // Ambil riwayat setoran
-    const { data, error } = await supabaseClient
-        .from('setoran')
-        .select('id_santri, jenis, tanggal')
-        .eq('id_santri', santri.id)
-        .order('tanggal', { ascending: false });
+    const riwayat = [];
+    const ukuranHalaman = 1000;
+    let errorRiwayat = null;
+    for (let awal = 0; ; awal += ukuranHalaman) {
+        const hasil = await supabaseClient
+            .from('setoran')
+            .select('*')
+            .eq('id_santri', santri.id)
+            .order('tanggal', { ascending: false })
+            .order('id', { ascending: false })
+            .range(awal, awal + ukuranHalaman - 1);
 
-    // Mencegah hasil santri sebelumnya menimpa profil terbaru
-    if (nomorPermintaan !== permintaanProfil) return;
+        // Mencegah hasil santri sebelumnya menimpa profil terbaru
+        if (nomorPermintaan !== permintaanProfil) return;
 
-    if (error) {
+        if (hasil.error) {
+            errorRiwayat = hasil.error;
+            break;
+        }
 
-        console.error('Gagal memuat riwayat:', error);
+        riwayat.push(...(hasil.data || []));
+        if (!hasil.data || hasil.data.length < ukuranHalaman) break;
+    }
+
+    if (errorRiwayat) {
+
+        console.error('Gagal memuat riwayat:', errorRiwayat);
 
         document.getElementById('profil-total-setoran').textContent = '0';
         document.getElementById('profil-ziyadah').textContent = '0';
@@ -1017,14 +1087,15 @@ async function bukaProfilSantri(id) {
             <div class="profil-kosong">
                 Gagal mengambil riwayat setoran.
                 <br>
-                ${esc(error.message)}
+                ${esc(errorRiwayat.message)}
             </div>
         `;
 
         return;
     }
 
-    const riwayat = data || [];
+    RIWAYAT_PROFIL = riwayat;
+    document.getElementById('btn-ekspor-profil').disabled = false;
 
     const ziyadah = riwayat.filter(
         x => x.jenis === 'Ziyadah'
@@ -1084,6 +1155,86 @@ document.getElementById('tutup-profil')
 .addEventListener('click', () => {
     dialogProfil.close();
 });
+
+function tanggalProfilCetak(tanggal) {
+    if (!tanggal) return '—';
+    const date = new Date(tanggal + 'T00:00:00');
+    const teks = Number.isNaN(date.getTime())
+        ? tanggal
+        : date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    return esc(teks);
+}
+
+function lokasiProfilCetak(row) {
+    if (!row.surah) return '—';
+    const ayatAkhir = row.ayat_selesai ?? row.ayat_akhir;
+    const mulai = esc(row.surah) + (row.ayat_mulai ? ' ayat ' + esc(row.ayat_mulai) : '');
+    if (row.surah_selesai && row.surah_selesai !== row.surah) {
+        return mulai + ' – ' + esc(row.surah_selesai) + (ayatAkhir ? ' ayat ' + esc(ayatAkhir) : '');
+    }
+    return mulai + (ayatAkhir ? '–' + esc(ayatAkhir) : '');
+}
+
+async function eksporBukuSantriPDF() {
+    const santri = SANTRI_PROFIL_AKTIF;
+    if (!santri || !dialogProfil.open) {
+        tampilPesan('Buka profil santri terlebih dahulu untuk mengekspor laporan.', 'gagal');
+        return;
+    }
+
+    const dari = document.getElementById('profil-ekspor-dari').value;
+    const sampai = document.getElementById('profil-ekspor-sampai').value;
+    const pesan = document.getElementById('profil-pesan');
+    if (dari && sampai && dari > sampai) {
+        pesan.textContent = 'Tanggal awal tidak boleh melewati tanggal akhir.';
+        pesan.className = 'pesan gagal';
+        pesan.style.display = 'block';
+        return;
+    }
+
+    pesan.textContent = '';
+    pesan.style.display = 'none';
+    const riwayat = RIWAYAT_PROFIL
+        .filter(row => (!dari || row.tanggal >= dari) && (!sampai || row.tanggal <= sampai))
+        .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || Number(a.id) - Number(b.id));
+    const ziyadah = riwayat.filter(row => row.jenis === 'Ziyadah').length;
+    const murajaah = riwayat.filter(row => row.jenis === 'Murajaah').length;
+    const ujian = riwayat.length - ziyadah - murajaah;
+    const lulus = riwayat.filter(row => row.predikat === 'Lulus').length;
+    const periode = dari || sampai
+        ? (dari ? tanggalProfilCetak(dari) : 'Awal riwayat') + ' s/d ' + (sampai ? tanggalProfilCetak(sampai) : 'Hari ini')
+        : 'Seluruh riwayat';
+    const identitas = [santri.kode, santri.kelompok, santri.kelas, santri.halaqoh, santri.status]
+        .filter(Boolean).map(esc).join(' · ');
+    const baris = riwayat.map(row =>
+        '<tr><td>' + tanggalProfilCetak(row.tanggal) + '</td><td>' + esc(row.jenis || '—') +
+        '</td><td>' + esc(row.juz || '—') + '</td><td>' + lokasiProfilCetak(row) +
+        '</td><td>' + esc(row.predikat || '—') + '</td><td>' + esc(row.catatan || '—') + '</td></tr>'
+    ).join('') || '<tr><td colspan="6" class="print-empty-cell">Belum ada catatan pada periode ini.</td></tr>';
+    const dicetak = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+
+    const logoUrl = new URL('icon-192.png', document.baseURI).href;
+    document.getElementById('print-report').innerHTML =
+        '<header class="print-report-header"><img src="' + logoUrl + '" alt="Logo Pondok Pesantren Darussalam Cigunder"><div><p>PONDOK PESANTREN DARUSSALAM CIGUNDER</p>' +
+        '<h1>Buku Mutabaah &amp; Ujian Santri</h1><span>Riwayat hafalan dan penilaian santri</span></div></header>' +
+        '<div class="print-report-meta"><span><b>Nama:</b> ' + esc(santri.nama) + '</span><span><b>Identitas:</b> ' + identitas +
+        '</span><span><b>Periode:</b> ' + esc(periode) + '</span><span><b>Dicetak:</b> ' + esc(dicetak) + '</span></div>' +
+        '<h2 class="print-section-title">Ringkasan Perkembangan</h2>' +
+        '<table class="print-table"><thead><tr><th>Total Catatan</th><th>Ziyadah</th><th>Murajaah</th><th>Ujian</th><th>Lulus</th><th>Ulang</th></tr></thead><tbody><tr><td>' +
+        riwayat.length + '</td><td>' + ziyadah + '</td><td>' + murajaah + '</td><td>' + ujian + '</td><td>' + lulus +
+        '</td><td>' + (riwayat.length - lulus) + '</td></tr></tbody></table>' +
+        '<h2 class="print-section-title">Detail Mutabaah &amp; Hasil Ujian</h2>' +
+        '<table class="print-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Juz</th><th>Surah / Ayat</th><th>Predikat</th><th>Catatan</th></tr></thead><tbody>' +
+        baris + '</tbody></table>';
+    try {
+        await cetakLaporanDenganLogo();
+    } catch (error) {
+        console.error('Gagal menyiapkan logo laporan:', error);
+        pesan.textContent = 'Logo laporan gagal dimuat. Pastikan file logo tersedia, lalu coba lagi.';
+        pesan.className = 'pesan gagal';
+        pesan.style.display = 'block';
+    }
+}
 
 /* =================================
    RESET PASSWORD
@@ -1360,57 +1511,43 @@ document.getElementById('saring')
 });
 
 /* =================================
-   EKSPOR CSV
+   EKSPOR EXCEL
 ================================= */
 
-function unduhCSV() {
+function unduhExcelSantri() {
+    if (typeof XLSX === 'undefined') {
+        tampilPesan('Fitur Excel belum termuat. Periksa koneksi internet, lalu muat ulang halaman.', 'gagal');
+        return;
+    }
 
-    const baris = [
-        [
-            'Kode',
-            'Nama',
-            'Kelompok',
-            'Kelas',
-            'Status'
-        ]
-    ].concat(
+    try {
+        const baris = [
+            ['No.', 'Kode Santri', 'Nama Santri', 'Kelompok', 'Kelas', 'Status', 'WhatsApp Santri', 'WhatsApp Wali'],
+            ...DATA.map((santri, index) => [
+                index + 1,
+                santri.kode || '',
+                santri.nama || '',
+                santri.kelompok || '',
+                santri.kelas || '',
+                santri.status || '',
+                santri.wa_santri || '',
+                santri.wa_wali || ''
+            ])
+        ];
+        const lembar = XLSX.utils.aoa_to_sheet(baris);
+        lembar['!cols'] = [
+            { wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 14 }, { wch: 12 },
+            { wch: 14 }, { wch: 20 }, { wch: 20 }
+        ];
+        lembar['!autofilter'] = { ref: 'A1:H' + baris.length };
 
-        DATA.map(s => [
-            s.kode,
-            s.nama,
-            s.kelompok,
-            s.kelas || '',
-            s.status
-        ])
-
-    );
-
-    const csv = baris.map(r =>
-
-        r.map(v =>
-            '"' + String(v ?? '').replace(/"/g, '""') + '"'
-        ).join(',')
-
-    ).join('\n');
-
-    const blob = new Blob(
-        ['\uFEFF' + csv],
-        { type: 'text/csv;charset=utf-8;' }
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-
-    a.href = url;
-    a.download = 'data-santri.csv';
-
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-
-    URL.revokeObjectURL(url);
-
+        const buku = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(buku, lembar, 'Data Santri');
+        XLSX.writeFile(buku, 'data-santri.xlsx');
+    } catch (error) {
+        console.error('Gagal membuat file Excel data santri:', error);
+        tampilPesan('Gagal membuat file Excel data santri. Silakan coba lagi.', 'gagal');
+    }
 }
 
 /* =================================

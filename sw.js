@@ -1,4 +1,4 @@
-const CACHE_NAME = "tahfidz-cache-v23";
+const CACHE_NAME = "tahfidz-cache-v41";
 const URLS_TO_CACHE = [
   "index.html", "manifest.json", "css_frontend.css", "icon-192.png", "icon-512.png",
   "dashboard-admin.html", "dashboard-ustadz.html", "dashboard-santri.html",

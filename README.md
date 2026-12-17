@@ -8,9 +8,11 @@ Jalankan file SQL di Supabase SQL Editor **berurutan**. Jangan menjalankan `data
 2. `sql/migration_v8_auth_security.sql` (RLS, role, pembatasan login)
 3. `sql/migration_v9_pemberitahuan.sql` (pemberitahuan dan kolom WhatsApp)
 4. `sql/migration_v10_nomor_wa.sql` (nomor WhatsApp menjadi VARCHAR(15), hanya angka)
-5. Deploy Edge Function `supabase/functions/manage-accounts` (`supabase functions deploy manage-accounts`)
-6. Isi `js/supabase-client.js` dengan `SUPABASE_URL` dan `SUPABASE_ANON_KEY`
-7. Publikasikan lewat GitHub Pages, lalu buka `index.html` dan login dengan akun Admin
+5. `sql/migration_v11_kontak_admin.sql` (nomor WhatsApp admin)
+6. `sql/migration_v12_pengaturan_permissions.sql` (izin simpan pengaturan notifikasi)
+7. Deploy Edge Function `supabase/functions/manage-accounts` (`supabase functions deploy manage-accounts`)
+8. Isi `js/supabase-client.js` dengan `SUPABASE_URL` dan `SUPABASE_ANON_KEY`
+9. Publikasikan lewat GitHub Pages, lalu buka `index.html` dan login dengan akun Admin
 
 Catatan offline: buka semua halaman sekali saat online agar service worker menyimpan halaman dan library CDN ke cache.
 

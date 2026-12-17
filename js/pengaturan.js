@@ -18,7 +18,8 @@ async function muatBatas() {
     const batas = {
         Ziyadah: { ...BATAS_BAWAAN },
         Murajaah: { ...BATAS_BAWAAN },
-        tersedia: false
+        tersedia: false,
+        kesalahan: null
     };
 
     try {
@@ -27,11 +28,14 @@ async function muatBatas() {
             .from('pengaturan')
             .select('jenis, batas_peringatan, batas_merah');
 
-        if (!error && data && data.length) {
+        if (error) {
+            batas.kesalahan = error;
+            console.error('Gagal memuat pengaturan:', error);
+        } else {
 
             batas.tersedia = true;
 
-            data.forEach(r => {
+            (data || []).forEach(r => {
 
                 if (batas[r.jenis]) {
 
@@ -48,6 +52,7 @@ async function muatBatas() {
 
     } catch (e) {
 
+        batas.kesalahan = e;
         console.error('Gagal memuat pengaturan:', e);
 
     }

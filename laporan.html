@@ -69,9 +69,10 @@
   </section>
   <div id="aksi-ekspor" class="no-print report-export" style="display:none">
     <div class="report-export-copy"><b>Butuh salinan laporan?</b><span>Unduh atau cetak data yang sedang ditampilkan.</span></div>
-    <div class="btn-row"><button type="button" class="btn sm" onclick="window.print()"><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="unduhCSV()">Ekspor CSV</button></div>
+    <div class="btn-row"><button type="button" class="btn sm" id="btn-ekspor-pdf" onclick="eksporPDF()" disabled><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="unduhCSV()">Ekspor CSV</button></div>
   </div>
 </main>
+<section id="print-report" class="print-report"></section>
 <nav class="nav" id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
@@ -91,7 +92,7 @@ async function ambilSemuaSetoran(dari, sampai) {
     const ukuranHalaman = 1000;
     for (let awal = 0; ; awal += ukuranHalaman) {
         let query = supabaseClient.from('setoran')
-            .select('id,jenis,predikat,id_santri,tanggal')
+            .select('*')
             .order('id')
             .range(awal, awal + ukuranHalaman - 1);
         if (dari) query = query.gte('tanggal', dari);
@@ -104,6 +105,7 @@ async function ambilSemuaSetoran(dari, sampai) {
 }
 
 async function muatLaporan() {
+    document.getElementById('btn-ekspor-pdf').disabled = true;
     const dari = document.getElementById('dari').value, sampai = document.getElementById('sampai').value;
     const pesan = document.getElementById('pesan-laporan');
     if (dari && sampai && dari > sampai) {
@@ -114,7 +116,7 @@ async function muatLaporan() {
     }
     const [setoranHasil, santriHasil] = await Promise.all([
         ambilSemuaSetoran(dari, sampai),
-        supabaseClient.from('santri').select('id,nama,kode,kelompok,status').order('nama')
+        supabaseClient.from('santri').select('id,nama,kode,kelompok,kelas,halaqoh,status').order('nama')
     ]);
     if (setoranHasil.error || santriHasil.error) {
         const detail = setoranHasil.error ? setoranHasil.error.message : santriHasil.error.message;
@@ -166,7 +168,85 @@ async function muatLaporan() {
         const lulusUjian = s.predikat === 'Lulus';
         return '<article class="report-exam"><span class="report-exam-mark ' + (lulusUjian ? '' : 'is-repeat') + '">' + (lulusUjian ? 'L' : 'U') + '</span><div class="report-exam-info"><b>' + UJIAN[s.jenis] + '</b><span>' + esc(o.nama) + ' · ' + esc(s.tanggal) + '</span></div><span class="report-exam-result ' + (lulusUjian ? 'is-pass' : 'is-repeat') + '">' + (lulusUjian ? 'Lulus' : 'Ulang') + '</span></article>';
     }).join('') || '<div class="report-empty"><span aria-hidden="true">✓</span><b>Belum ada hasil ujian</b><small>Hasil ujian akan muncul di sini setelah dicatat.</small></div>';
+
+    renderLaporanCetak({ santriDilihat, data, map, dari, sampai, lulus });
+    document.getElementById('btn-ekspor-pdf').disabled = false;
 }
+
+function tanggalCetak(tanggal) {
+    if (!tanggal) return '—';
+    const date = new Date(tanggal + 'T00:00:00');
+    return Number.isNaN(date.getTime())
+        ? tanggal
+        : date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function lokasiCetak(row) {
+    if (!row.surah) return '—';
+    const ayatAkhir = row.ayat_selesai ?? row.ayat_akhir;
+    const mulai = esc(row.surah) + (row.ayat_mulai ? ' ayat ' + esc(row.ayat_mulai) : '');
+    if (row.surah_selesai && row.surah_selesai !== row.surah) {
+        return mulai + ' – ' + esc(row.surah_selesai) + (ayatAkhir ? ' ayat ' + esc(ayatAkhir) : '');
+    }
+    return mulai + (ayatAkhir ? '–' + esc(ayatAkhir) : '');
+}
+
+function renderLaporanCetak({ santriDilihat, data, map, dari, sampai, lulus }) {
+    const rentang = dari || sampai
+        ? (dari ? tanggalCetak(dari) : 'Awal riwayat') + ' s/d ' + (sampai ? tanggalCetak(sampai) : 'Hari ini')
+        : 'Seluruh riwayat';
+    const kelompok = kelompokAktif || 'Semua kelompok';
+    const rekap = santriDilihat.map((santri, index) => {
+        const stats = map[santri.id];
+        return '<tr><td>' + (index + 1) + '</td><td>' + esc(santri.kode || '—') + '</td><td>' + esc(santri.nama) +
+            '</td><td>' + esc(santri.kelompok || '—') + '</td><td>' + stats.z + '</td><td>' + stats.m +
+            '</td><td>' + stats.u + '</td><td>' + stats.total + '</td></tr>';
+    }).join('');
+    const bukuSantri = santriDilihat.map((santri, index) => {
+        const stats = map[santri.id];
+        const records = data
+            .filter(row => String(row.id_santri) === String(santri.id))
+            .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || Number(a.id) - Number(b.id));
+        const baris = records.map(row => {
+            const hasil = row.predikat === 'Lulus' ? 'Lulus' : 'Ulang';
+            return '<tr><td>' + esc(tanggalCetak(row.tanggal)) + '</td><td>' + esc(UJIAN[row.jenis] || row.jenis || '—') +
+                '</td><td>' + esc(row.juz || '—') + '</td><td>' + lokasiCetak(row) + '</td><td>' + hasil +
+                '</td><td>' + esc(row.catatan || '—') + '</td></tr>';
+        }).join('') || '<tr><td colspan="6" class="print-empty-cell">Belum ada catatan pada periode ini.</td></tr>';
+        const identitas = [santri.kode, santri.kelompok, santri.kelas, santri.halaqoh]
+            .filter(Boolean).map(esc).join(' · ');
+        return '<section class="print-student"><h3>' + String(index + 1).padStart(2, '0') + '. ' + esc(santri.nama) +
+            '</h3><p class="print-student-meta">' + identitas + ' · Status: ' + esc(santri.status || '—') +
+            ' · Ziyadah ' + stats.z + ' · Murajaah ' + stats.m + ' · Ujian ' + stats.u + '</p>' +
+            '<table class="print-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Juz</th><th>Surah / Ayat</th><th>Predikat</th><th>Catatan</th></tr></thead><tbody>' +
+            baris + '</tbody></table></section>';
+    }).join('');
+    const now = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+    document.getElementById('print-report').innerHTML =
+        '<header class="print-report-header"><img src="' + new URL('icon-192.png', document.baseURI).href + '" alt="Logo Pondok Pesantren Darussalam Cigunder"><div><p>PONDOK PESANTREN DARUSSALAM CIGUNDER</p>' +
+        '<h1>Buku Laporan Mutabaah &amp; Ujian Santri</h1><span>Data setoran dan penilaian berdasarkan catatan sistem</span></div></header>' +
+        '<div class="print-report-meta"><span><b>Periode:</b> ' + esc(rentang) + '</span><span><b>Kelompok:</b> ' + esc(kelompok) +
+        '</span><span><b>Dicetak:</b> ' + esc(now) + '</span><span><b>Jumlah santri:</b> ' + santriDilihat.length +
+        ' · <b>Catatan:</b> ' + data.length + ' · <b>Lulus:</b> ' + lulus + ' · <b>Ulang:</b> ' + (data.length - lulus) + '</span></div>' +
+        '<h2 class="print-section-title">Rekap Santri</h2><table class="print-table print-summary-table"><thead><tr>' +
+        '<th>No.</th><th>Kode</th><th>Nama</th><th>Kelompok</th><th>Ziyadah</th><th>Murajaah</th><th>Ujian</th><th>Total</th></tr></thead><tbody>' +
+        (rekap || '<tr><td colspan="8" class="print-empty-cell">Tidak ada data santri.</td></tr>') + '</tbody></table>' +
+        '<h2 class="print-section-title print-detail-title">Buku Mutabaah &amp; Riwayat Ujian</h2>' +
+        (bukuSantri || '<p class="print-empty-cell">Tidak ada data untuk filter yang dipilih.</p>');
+}
+
+async function eksporPDF() {
+    const pesan = document.getElementById('pesan-laporan');
+    try {
+        await cetakLaporanDenganLogo();
+    } catch (error) {
+        console.error('Gagal menyiapkan logo laporan:', error);
+        pesan.textContent = 'Logo laporan gagal dimuat. Pastikan file logo tersedia, lalu coba lagi.';
+        pesan.className = 'pesan gagal';
+        pesan.style.display = 'block';
+    }
+}
+
 function unduhCSV() {
     const baris = [['Kode', 'Nama', 'Status', 'Ziyadah', 'Murajaah', 'Ujian', 'Total', 'Setoran Terakhir']].concat(BARIS.map(o => [o.kode, o.nama, o.status, o.z, o.m, o.u, o.total, o.terakhir]));
     const csv = baris.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');

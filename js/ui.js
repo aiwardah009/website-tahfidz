@@ -22,6 +22,19 @@ const IKON = {
 };
 function ic(n, s) { s = s || 20; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IKON[n]+'</svg>'; }
 function esc(t) { return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+async function cetakLaporanDenganLogo() {
+  const logo = document.querySelector('#print-report .print-report-header img');
+  if (!logo) throw new Error('Logo laporan tidak ditemukan.');
+  if (!logo.complete) {
+    await new Promise((resolve, reject) => {
+      logo.addEventListener('load', resolve, { once: true });
+      logo.addEventListener('error', () => reject(new Error('Logo laporan gagal dimuat.')), { once: true });
+    });
+  }
+  if (!logo.naturalWidth) throw new Error('Logo laporan gagal dimuat.');
+  if (typeof logo.decode === 'function') await logo.decode();
+  window.print();
+}
 function inisial(nama) { const p = String(nama || '?').trim().split(/\s+/); return (p[0][0] + (p.length > 1 ? p[p.length-1][0] : '')).toUpperCase(); }
 const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 function tglPanjang(d) { return new Intl.DateTimeFormat('id-ID', { weekday:'long', day:'numeric', month:'short', year:'numeric' }).format(d || new Date()); }
@@ -31,10 +44,13 @@ const MENU = {
   Ustadz:[['dashboard-ustadz.html','home','Beranda'],['mutabaah.html','book','Mutabaah'],['input-setoran.html','plus','Catat','fab'],['laporan.html','chart','Laporan'],['pemberitahuan.html','bell','Notifikasi']],
   Santri:[['dashboard-santri.html','home','Beranda'],['mutabaah.html','book','Mutabaah'],['profil-santri.html','user','Profil'],['pemberitahuan.html','bell','Notifikasi']]
 };
+let permintaanBadgePemberitahuan = 0;
+
 function renderNav(aktif) {
   const s = ambilSesi(); const el = document.getElementById('nav');
   if (!s || !el) return;
-  el.innerHTML = (MENU[s.role] || []).map(m => {
+  const brand = '<div class="sidebar-brand"><img src="icon-192.png" alt=""><span class="sidebar-brand-copy"><strong>Tahfidz Darussalam</strong><small>Pondok Pesantren Darussalam Cigunder</small></span></div>';
+  el.innerHTML = brand + (MENU[s.role] || []).map(m => {
     const badge = s.role === 'Santri' && m[0] === 'pemberitahuan.html'
       ? '<span class="nav-badge" id="badge-pemberitahuan" role="status" aria-live="polite"></span>'
       : '';
@@ -48,10 +64,26 @@ function kunciPemberitahuanDilihat(sesi) {
   return 'pemberitahuan_dilihat_' + sesi.authUserId;
 }
 
+function tandaiPemberitahuanDilihat(sesi) {
+  if (!sesi || sesi.role !== 'Santri') return;
+
+  permintaanBadgePemberitahuan += 1;
+  const badge = document.getElementById('badge-pemberitahuan');
+  if (badge) {
+    badge.textContent = '0';
+    badge.title = '0 pemberitahuan belum dilihat';
+    badge.setAttribute('aria-label', badge.title);
+    badge.style.display = 'none';
+  }
+  const dot = document.getElementById('hk-dot');
+  if (dot) dot.hidden = true;
+}
+
 async function perbaruiBadgePemberitahuan(sesi) {
   const badge = document.getElementById('badge-pemberitahuan');
   if (!badge || !sesi || sesi.role !== 'Santri') return;
 
+  const permintaan = ++permintaanBadgePemberitahuan;
   const key = kunciPemberitahuanDilihat(sesi);
   let terakhirDilihat = localStorage.getItem(key);
   if (terakhirDilihat && !Number.isFinite(Date.parse(terakhirDilihat))) {
@@ -61,20 +93,25 @@ async function perbaruiBadgePemberitahuan(sesi) {
   let query = supabaseClient.from('pemberitahuan').select('id', { count: 'exact', head: true });
   if (terakhirDilihat) query = query.gt('dibuat_pada', terakhirDilihat);
   const { count, error } = await query;
+  if (permintaan !== permintaanBadgePemberitahuan) return;
+
+  const dot = document.getElementById('hk-dot');
   if (error) {
     console.error('Gagal menghitung pemberitahuan yang belum dilihat:', error.message);
     badge.textContent = '!';
     badge.title = 'Pemberitahuan belum dapat diperiksa';
     badge.setAttribute('aria-label', 'Pemberitahuan belum dapat diperiksa');
     badge.style.display = 'flex';
+    if (dot) dot.hidden = false;
     return;
   }
 
   const belumDilihat = count || 0;
-  badge.textContent = belumDilihat > 9 ? '9+' : String(belumDilihat);
+  badge.textContent = String(belumDilihat);
   badge.title = belumDilihat + ' pemberitahuan belum dilihat';
   badge.setAttribute('aria-label', badge.title);
   badge.style.display = belumDilihat ? 'flex' : 'none';
+  if (dot) dot.hidden = belumDilihat === 0;
 }
 function hiasHalaman() {
   document.querySelectorAll('[data-sky]').forEach(e => e.insertAdjacentHTML('afterbegin', SKYLINE));
@@ -117,7 +154,10 @@ function profilHeader() {
   const logo = hero.querySelector('[data-logo], .logo-mark'); if (logo) logo.remove();
   const hin = hero.querySelector('.hero-in');
   const top = document.createElement('div'); top.className = 'hk-top';
-  top.innerHTML = '<div class="hk-av" id="hk-av" aria-hidden="true">' + esc(inisial(teksNama())) + '</div><div class="hk-nama"></div>'
+  const identityHtml = hero.hasAttribute('data-dashboard-logo')
+    ? '<img class="hk-logo" src="icon-192.png" alt="Logo Tahfidz Darussalam">'
+    : '<div class="hk-av" id="hk-av" aria-hidden="true">' + esc(inisial(teksNama())) + '</div>';
+  top.innerHTML = identityHtml + '<div class="hk-nama"></div>'
     + '<a class="hk-bell" href="pemberitahuan.html" aria-label="Pemberitahuan">' + ic('bell', 22) + '<span class="hk-dot" id="hk-dot" hidden></span></a>';
   const nm = top.querySelector('.hk-nama'); if (eyebrow) nm.appendChild(eyebrow); nm.appendChild(h1);
   hero.insertBefore(top, hero.firstChild);
@@ -131,7 +171,8 @@ function profilHeader() {
   } else if (sub) { bawah.appendChild(sub); }
   hero.appendChild(bawah);
   if (hin && !hin.children.length) hin.remove();
-  new MutationObserver(() => { document.getElementById('hk-av').textContent = inisial(teksNama()); }).observe(h1, { childList: true, characterData: true, subtree: true });
+  const avatar = document.getElementById('hk-av');
+  if (avatar) new MutationObserver(() => { avatar.textContent = inisial(teksNama()); }).observe(h1, { childList: true, characterData: true, subtree: true });
   // titik merah di lonceng kalau ada pemberitahuan baru (membaca lencana di menu bawah, jika ada)
   const dot = () => { const b = document.querySelector('.nav-badge'); const d = document.getElementById('hk-dot'); if (d) d.hidden = !(b && b.textContent.trim() && b.textContent.trim() !== '0'); };
   setTimeout(dot, 800); setTimeout(dot, 2500);

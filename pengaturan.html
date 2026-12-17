@@ -54,11 +54,32 @@ document.getElementById('kartu-batas').addEventListener('click', e => {
 document.getElementById('simpan').addEventListener('click', async () => {
     for (const j of ['Ziyadah', 'Murajaah']) if (nilai[j].merah <= nilai[j].peringatan) { tampilPesan('Batas merah ' + j + ' harus lebih besar dari batas peringatan.', 'gagal'); return; }
     const baris = ['Ziyadah', 'Murajaah'].map(j => ({ jenis: j, batas_peringatan: nilai[j].peringatan, batas_merah: nilai[j].merah, updated_by: sesi.ustadzId, updated_at: new Date().toISOString() }));
-    const { error } = await supabaseClient.from('pengaturan').upsert(baris, { onConflict: 'jenis' });
-    if (!error) tampilPesan('Pengaturan tersimpan.', 'sukses');
-    else tampilPesan('Gagal menyimpan. Pastikan sql/migrasi_v3.sql sudah dijalankan di Supabase.', 'gagal');
+    try {
+        const { error } = await supabaseClient.from('pengaturan').upsert(baris, { onConflict: 'jenis' });
+        if (!error) {
+            tampilPesan('Pengaturan tersimpan.', 'sukses');
+            return;
+        }
+
+        console.error('Gagal menyimpan pengaturan batas setoran:', error);
+        const perluMigrasi = ['42P01', '42703', '42501', 'PGRST202', 'PGRST204', 'PGRST205'].includes(error.code);
+        const petunjuk = perluMigrasi
+            ? ' Jalankan sql/migration_v12_pengaturan_permissions.sql di Supabase SQL Editor. RLS tetap membatasi perubahan hanya untuk Admin.'
+            : '';
+        tampilPesan('Gagal menyimpan: ' + (error.message || 'Terjadi kesalahan pada Supabase.') + petunjuk, 'gagal');
+    } catch (error) {
+        console.error('Gagal menyimpan pengaturan batas setoran:', error);
+        tampilPesan('Gagal menghubungi Supabase: ' + (error.message || 'Periksa koneksi internet lalu coba lagi.'), 'gagal');
+    }
 });
-muatBatas().then(b => { ['Ziyadah', 'Murajaah'].forEach(j => nilai[j] = { ...b[j] }); if (!b.tersedia) tampilPesan('Tabel pengaturan belum ada, memakai nilai bawaan. Jalankan sql/migrasi_v3.sql di Supabase agar bisa disimpan.', 'antrian'); gambar(); });
+muatBatas().then(b => {
+    ['Ziyadah', 'Murajaah'].forEach(j => nilai[j] = { ...b[j] });
+    if (!b.tersedia) {
+        const detail = b.kesalahan && b.kesalahan.message ? ' Detail: ' + b.kesalahan.message : '';
+        tampilPesan('Pengaturan memakai nilai bawaan dan belum bisa disimpan. Periksa tabel pengaturan serta migrasi sql/migrasi_v3.sql dan sql/migration_v8_auth_security.sql di Supabase.' + detail, 'antrian');
+    }
+    gambar();
+});
 
 (async function muatKontak() {
     const { data } = await supabaseClient.from('kontak_admin').select('wa_admin').eq('id', 1).maybeSingle();

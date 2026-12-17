@@ -28,8 +28,8 @@
   </div>
   <div class="lg-body">
     <div class="lg-brand">
-      <div class="lg-emblem" id="lg-emblem"></div>
-      <h1>Sistem Tahfidz</h1>
+      <div class="lg-emblem"><img src="icon-192.png" alt="Logo Tahfidz Darussalam"></div>
+      <h1>SITAS</h1>
       <p>Pondok Pesantren Darussalam Cigunder</p>
     </div>
     <h2>Assalamu'alaikum</h2>
@@ -66,7 +66,6 @@
             window.location.href = 'dashboard-' + sesiAktif.role.toLowerCase() + '.html';
         }
 
-        document.getElementById('lg-emblem').innerHTML = logoSvg(64);
         document.getElementById('btn-lupa').addEventListener('click', async function () {
             let kontak = null;
             try { kontak = JSON.parse(localStorage.getItem('kontak_admin') || 'null'); } catch (e) {}
