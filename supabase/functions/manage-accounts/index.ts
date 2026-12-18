@@ -27,6 +27,7 @@ type LegacyAccount = {
   username: string | null;
   password: string | null;
   level?: "Admin" | "Ustadz";
+  status?: string | null;
 };
 
 type LegacyAccountRecord = {
@@ -90,7 +91,7 @@ function profileMetadata(role: Role, name: string, santriId: number | null, usta
 async function loadLegacyAccounts(username: string): Promise<LegacyAccountRecord[]> {
   const [ustadz, santri] = await Promise.all([
     adminClient.from("ustadz").select("id,nama,username,password,level").eq("username", username).limit(2),
-    adminClient.from("santri").select("id,nama,username,password").eq("username", username).limit(2),
+    adminClient.from("santri").select("id,nama,username,password,status").eq("username", username).limit(2),
   ]);
   if (ustadz.error) throw ustadz.error;
   if (santri.error) throw santri.error;
@@ -137,17 +138,34 @@ async function createAuthAccount(
   return { email };
 }
 
+// Santri hanya boleh masuk bila statusnya Aktif.
+async function santriAktif(santriId: number): Promise<boolean> {
+  const { data, error } = await adminClient.from("santri").select("status").eq("id", santriId).maybeSingle();
+  if (error) throw error;
+  return !!data && data.status === "Aktif";
+}
+
+// Mengeluarkan semua sesi login sebuah akun (dipakai saat reset kata sandi atau akun dinonaktifkan).
+async function cabutSesi(userId: string) {
+  const { error } = await adminClient.rpc("revoke_user_sessions", { p_user_id: userId });
+  if (error) throw error;
+}
+
 async function migrateLegacyLogin(username: string, password: string) {
   const { data: existingProfiles, error: existingProfilesError } = await adminClient
     .from("app_profiles")
-    .select("auth_email,is_active,app_role")
+    .select("auth_email,is_active,app_role,santri_id")
     .eq("username", username)
     .order("app_role");
   if (existingProfilesError) throw existingProfilesError;
   if (existingProfiles && existingProfiles.length) {
-    const activeProfiles = existingProfiles
-      .filter((profile) => profile.is_active)
-      .sort((a, b) => Number(a.app_role === "Santri") - Number(b.app_role === "Santri"));
+    const activeProfiles: NonNullable<typeof existingProfiles> = [];
+    for (const profile of existingProfiles) {
+      if (!profile.is_active) continue;
+      if (profile.santri_id && !await santriAktif(profile.santri_id)) continue;
+      activeProfiles.push(profile);
+    }
+    activeProfiles.sort((a, b) => Number(a.app_role === "Santri") - Number(b.app_role === "Santri"));
     if (!activeProfiles.length) return json(403, { error: "Akun dinonaktifkan. Hubungi Admin." });
     return json(200, { emails: activeProfiles.map((profile) => profile.auth_email) });
   }
@@ -179,6 +197,9 @@ async function migrateLegacyLogin(username: string, password: string) {
     }
   }
   if (!legacy) return json(401, { error: "Username atau password salah." });
+  if (legacy.table === "santri" && legacy.row.status !== "Aktif") {
+    return json(403, { error: "Akun santri tidak aktif. Hubungi Admin." });
+  }
 
   let role: Role;
   let santriId: number | null = null;
@@ -304,7 +325,6 @@ async function createSantri(body: Record<string, unknown>) {
       nama: details.nama.trim(),
       kelompok: details.kelompok,
       kelas: typeof details.kelas === "string" ? details.kelas.trim() : "",
-      halaqoh: typeof details.halaqoh === "string" ? details.halaqoh.trim() : "",
       status: "Aktif",
       username,
       password: null,
@@ -387,6 +407,7 @@ async function resetAccount(body: Record<string, unknown>) {
       app_metadata: profileMetadata(profile.app_role as Role, legacy.nama, profile.santri_id, profile.ustadz_id),
     });
     if (updateError) throw updateError;
+    await cabutSesi(profile.user_id); // sesi lama di perangkat lain ikut berakhir
     return json(200, { reset: true });
   }
 
@@ -432,6 +453,7 @@ async function disableUstadz(body: Record<string, unknown>, adminId: number | nu
     .update({ is_active: false })
     .eq("user_id", profile.user_id);
   if (updateError) throw updateError;
+  await cabutSesi(profile.user_id);
   return json(200, { disabled: true });
 }
 

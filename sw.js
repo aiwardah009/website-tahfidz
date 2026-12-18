@@ -1,4 +1,4 @@
-const CACHE_NAME = "tahfidz-cache-v41";
+const CACHE_NAME = "tahfidz-cache-v45";
 const URLS_TO_CACHE = [
   "index.html", "manifest.json", "css_frontend.css", "icon-192.png", "icon-512.png",
   "dashboard-admin.html", "dashboard-ustadz.html", "dashboard-santri.html",
@@ -59,8 +59,10 @@ self.addEventListener("fetch", function (event) {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (response && response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
         return response;
       })
       .catch(() => caches.match(event.request, { ignoreSearch: true }))

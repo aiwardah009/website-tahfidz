@@ -1,6 +1,6 @@
 {
-  "name": "Sistem Informasi Tahfidz Santri",
-  "short_name": "Tahfidz Santri",
+  "name": "SITAS - Sistem Informasi Tahfidz Santri",
+  "short_name": "SITAS",
   "start_url": "index.html",
   "display": "standalone",
   "background_color": "#F7F2E8",

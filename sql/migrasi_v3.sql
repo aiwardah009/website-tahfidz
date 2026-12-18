@@ -1,4 +1,4 @@
--- Migrasi v3: fitur "lama tidak setoran", notifikasi jadwal baru, dan pembaruan otomatis.
+-- Migrasi v3: fitur "lama tidak setoran" dan pembaruan otomatis setoran.
 -- AMAN dijalankan berulang kali. Tidak menghapus atau mengubah data yang sudah ada.
 -- Jalankan di Supabase > SQL Editor.
 
@@ -6,12 +6,7 @@
 --    Santri yang sudah ada akan diberi tanggal migrasi ini.
 ALTER TABLE santri ADD COLUMN IF NOT EXISTS dibuat_pada TIMESTAMPTZ DEFAULT NOW();
 
--- 2) Jadwal: kapan dibuat/diubah dan siapa pembuatnya (dipakai untuk notifikasi "jadwal baru")
-ALTER TABLE jadwal ADD COLUMN IF NOT EXISTS dibuat_pada TIMESTAMPTZ DEFAULT NOW();
-ALTER TABLE jadwal ADD COLUMN IF NOT EXISTS diubah_pada TIMESTAMPTZ DEFAULT NOW();
-ALTER TABLE jadwal ADD COLUMN IF NOT EXISTS id_pembuat INT REFERENCES ustadz(id) ON DELETE SET NULL;
-
--- 3) Pengaturan batas hari "lama tidak setoran" (diatur Admin, terpisah untuk Ziyadah dan Murajaah)
+-- 2) Pengaturan batas hari "lama tidak setoran" (diatur Admin, terpisah untuk Ziyadah dan Murajaah)
 CREATE TABLE IF NOT EXISTS pengaturan (
     id SERIAL PRIMARY KEY,
     jenis VARCHAR(10) UNIQUE NOT NULL CHECK (jenis IN ('Ziyadah', 'Murajaah')),
@@ -25,15 +20,12 @@ INSERT INTO pengaturan (jenis, batas_peringatan, batas_merah)
 VALUES ('Ziyadah', 7, 30), ('Murajaah', 7, 30)
 ON CONFLICT (jenis) DO NOTHING;
 
--- 4) Pembaruan otomatis (Supabase Realtime) untuk setoran dan jadwal
+-- 3) Pembaruan otomatis (Supabase Realtime) untuk setoran
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
     IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'setoran') THEN
       ALTER PUBLICATION supabase_realtime ADD TABLE public.setoran;
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'jadwal') THEN
-      ALTER PUBLICATION supabase_realtime ADD TABLE public.jadwal;
     END IF;
   END IF;
 END $$;

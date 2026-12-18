@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1D4D3E">
 <title>Profil Santri</title>
@@ -279,7 +280,7 @@
 
 <nav class="nav" id="nav"></nav>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -317,6 +318,11 @@ function teksHari(n) {
 function judulKata(s) {
     return String(s || '').replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1));
 }
+function judulSurah(s) {
+    const a = judulKata(s.surah);
+    return s.surah_selesai && String(s.surah_selesai).toLowerCase() !== String(s.surah || '').toLowerCase()
+        ? a + ' – ' + judulKata(s.surah_selesai) : a;
+}
 function ayatAkhir(s) {
     return s.ayat_selesai ?? s.ayat_akhir;
 }
@@ -331,7 +337,7 @@ function barisPosisi(kelas, label, data) {
     }
     return '<div class="pf-row ' + kelas + '"><div class="pf-bar"></div><div>' +
            '<div class="lbl">' + label + '</div>' +
-           '<h3>' + esc(judulKata(data.surah)) + '</h3>' +
+           '<h3>' + esc(judulSurah(data)) + '</h3>' +
            '<div class="ayat">Ayat ' + esc(data.ayat_mulai) + '–' + esc(ayatAkhir(data)) + '</div>' +
            '<div class="tgl">' + esc(fmtTgl(data.tanggal)) + ' · ' + esc(teksHari(selisihHari(data.tanggal))) + '</div>' +
            '</div></div>';
@@ -340,7 +346,7 @@ function barisPosisi(kelas, label, data) {
 async function muatProfil() {
     const { data: santri, error: errSantri } = await supabaseClient
         .from('santri')
-        .select('id,kode,nama,kelompok,kelas,halaqoh,status')
+        .select('id,kode,nama,kelompok,kelas,status')
         .eq('id', sesi.id)
         .single();
 
@@ -378,8 +384,7 @@ async function muatProfil() {
     document.getElementById('tags').innerHTML = [
         santri.kode ? 'Kode ' + santri.kode : '',
         santri.kelompok ? 'Kelompok ' + santri.kelompok : '',
-        santri.kelas ? 'Kelas ' + santri.kelas : '',
-        santri.halaqoh ? 'Halaqoh ' + santri.halaqoh : ''
+        santri.kelas ? 'Kelas ' + santri.kelas : ''
     ].filter(Boolean).map(t => '<span class="pf-tag">' + esc(t) + '</span>').join('');
 
     /* ---------- angka ringkasan ---------- */
@@ -414,7 +419,7 @@ async function muatProfil() {
         return '<div class="pf-item">' +
                '<div class="pf-dot ' + (lulus ? 'l' : 'r') + '">' + (lulus ? 'L' : 'U') + '</div>' +
                '<div class="isi"><b>' + esc(nama) + '</b>' +
-               '<small>' + esc(judulKata(s.surah)) + ' · Ayat ' + esc(s.ayat_mulai) + '–' + esc(ayatAkhir(s)) +
+               '<small>' + esc(judulSurah(s)) + ' · Ayat ' + esc(s.ayat_mulai) + '–' + esc(ayatAkhir(s)) +
                ' · ' + esc(fmtTgl(s.tanggal)) + '</small></div>' +
                '<span class="chip ' + (lulus ? '' : 'rs') + '">' + esc(s.predikat) + '</span></div>';
     }).join('') || '<div class="pf-kosong">Belum ada hasil ujian.</div>';
@@ -487,7 +492,7 @@ async function muatProfil() {
         const k = s.jenis === 'Ziyadah' ? 'z' : 'm';
         return '<div class="pf-item">' +
                '<div class="pf-dot ' + k + '">' + (k === 'z' ? 'Z' : 'M') + '</div>' +
-               '<div class="isi"><b>' + esc(judulKata(s.surah)) + '</b>' +
+               '<div class="isi"><b>' + esc(judulSurah(s)) + '</b>' +
                '<small>' + esc(s.jenis) + ' · Ayat ' + esc(s.ayat_mulai) + '–' + esc(ayatAkhir(s)) + ' · ' + esc(fmtTgl(s.tanggal)) + '</small></div>' +
                '<span class="chip ' + (lulus ? '' : 'rs') + '">' + esc(s.predikat) + '</span></div>';
     }).join('') || '<div class="pf-kosong">Belum ada riwayat setoran.</div>';

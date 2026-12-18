@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F7F2E8">
 <title>Draft Belum Tersinkron</title>
@@ -18,7 +19,7 @@
   <a class="btn sec sm no-print" href="input-setoran.html">Kembali ke Catat Setoran</a>
 </main>
 <nav class="nav" id="nav"></nav>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -51,7 +52,7 @@
             if (antrian.length === 0) { el.innerHTML = '<div class="empty card">Tidak ada draft.</div>'; return; }
             el.innerHTML = antrian.map(item => `
                 <div class="card" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(item.jenis)}</b><span class="chip ${item.predikat === 'Lulus' ? '' : 'rs'}">${esc(item.predikat)}</span></div>
-                <div class="muted small" style="margin-top:4px">${esc(item.jenis === 'Ujian Setengah Juz' && item.surah_selesai ? item.surah + '–' + item.surah_selesai : item.surah || '(juz ' + item.juz + ')')} · ${esc(item.tanggal)}</div></div>
+                <div class="muted small" style="margin-top:4px">${esc(item.surah ? (item.jenis === 'Ujian Setengah Juz' && item.surah_selesai ? item.surah + '–' + item.surah_selesai : teksRentangAyat(item)) : '(juz ' + item.juz + ')')} · ${esc(item.tanggal)}</div></div>
             `).join('');
         }
 
@@ -100,7 +101,9 @@
                         ...item,
                         surah_selesai: item.surah_selesai || item.surah || null
                     });
-                    if (error) {
+                    if (error && galatDuplikat(error)) {
+                        duplikat++;
+                    } else if (error) {
                         kegagalan = error.message;
                         sisa.push(item);
                     } else {
@@ -111,7 +114,7 @@
                     kegagalan = error.message || 'Terjadi kesalahan saat menghubungi server.';
                 }
             }
-            simpanAntrianAkun(sesi, sisa);
+            gabungSisaAntrian(sesi, antrian.length, sisa);
             tampilkanDraft();
             if (kegagalan) {
                 tampilStatusSinkron('Sebagian draft belum terkirim (' + sisa.length + ' tersisa): ' + kegagalan, 'gagal');

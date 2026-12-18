@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F7F2E8">
 
@@ -453,8 +454,6 @@
                 </label>
             </div>
 
-            <input type="hidden" id="halaqoh">
-
             <div class="row2">
                 <label>
                     WhatsApp Santri
@@ -544,11 +543,6 @@
             <div>
                 <small>Kelas</small>
                 <b id="profil-kelas">-</b>
-            </div>
-
-            <div>
-                <small>Halaqoh</small>
-                <b id="profil-halaqoh">-</b>
             </div>
 
             <div>
@@ -694,7 +688,7 @@
 <nav class="nav" id="nav"></nav>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -745,7 +739,6 @@ async function muatDaftarSantri() {
             nama,
             kelompok,
             kelas,
-            halaqoh,
             status,
             wa_santri,
             wa_wali
@@ -815,7 +808,7 @@ function tampilDaftar() {
 
         lihat.map(s => {
 
-            const tanda = TANDA[s.kode];
+            const tanda = TANDA[s.id];
 
             return `
 
@@ -1009,9 +1002,6 @@ async function bukaProfilSantri(id) {
     document.getElementById('profil-kelas').textContent =
         santri.kelas || '-';
 
-    document.getElementById('profil-halaqoh').textContent =
-        santri.halaqoh || '-';
-
     document.getElementById('profil-wa-santri').textContent =
         santri.wa_santri || 'Belum diisi';
 
@@ -1204,7 +1194,7 @@ async function eksporBukuSantriPDF() {
     const periode = dari || sampai
         ? (dari ? tanggalProfilCetak(dari) : 'Awal riwayat') + ' s/d ' + (sampai ? tanggalProfilCetak(sampai) : 'Hari ini')
         : 'Seluruh riwayat';
-    const identitas = [santri.kode, santri.kelompok, santri.kelas, santri.halaqoh, santri.status]
+    const identitas = [santri.kode, santri.kelompok, santri.kelas, santri.status]
         .filter(Boolean).map(esc).join(' · ');
     const baris = riwayat.map(row =>
         '<tr><td>' + tanggalProfilCetak(row.tanggal) + '</td><td>' + esc(row.jenis || '—') +
@@ -1580,8 +1570,6 @@ formTambah.addEventListener('submit', async function(e) {
 
         kelas: document.getElementById('kelas').value.trim(),
 
-        halaqoh: document.getElementById('halaqoh').value.trim(),
-
         wa_santri: document.getElementById('wa_santri').value.trim(),
 
         wa_wali: document.getElementById('wa_wali').value.trim(),
@@ -1685,28 +1673,53 @@ formTambah.addEventListener('submit', async function(e) {
    MUAT AWAL
 ================================= */
 
-async function mulai() {
+let permintaanTanda = 0;
 
-    await muatDaftarSantri();
+async function perbaruiTanda() {
+
+    const nomorPermintaan = ++permintaanTanda;
 
     try {
 
         const t = await muatTanda();
 
-        TANDA = petaTanda(t.daftar || []);
+        if (nomorPermintaan !== permintaanTanda) return;
+
+        TANDA = {};
+        (t.daftar || []).forEach(d => {
+            TANDA[d.id] = d;
+        });
+
+        const pesan = document.getElementById('pesan');
+        if (pesan.textContent.startsWith('Gagal memuat status peringatan:')) {
+            pesan.textContent = '';
+            pesan.style.display = 'none';
+        }
 
         tampilDaftar();
 
     } catch (e) {
 
-        console.error(
-            'Gagal memuat tanda peringatan:',
-            e
+        console.error('Gagal memuat tanda peringatan:', e);
+        tampilPesan(
+            'Gagal memuat status peringatan: ' + e.message,
+            'gagal'
         );
 
     }
 
 }
+
+async function mulai() {
+
+    await muatDaftarSantri();
+
+    await perbaruiTanda();
+
+}
+
+pantauPerubahan('setoran', perbaruiTanda, 60000);
+window.addEventListener('focus', perbaruiTanda);
 
 mulai();
 

@@ -9,17 +9,6 @@ BEGIN;
 ALTER TABLE public.santri
     ADD COLUMN IF NOT EXISTS dibuat_pada TIMESTAMPTZ DEFAULT NOW();
 
-ALTER TABLE public.jadwal
-    ADD COLUMN IF NOT EXISTS dibuat_pada TIMESTAMPTZ DEFAULT NOW(),
-    ADD COLUMN IF NOT EXISTS diubah_pada TIMESTAMPTZ DEFAULT NOW(),
-    ADD COLUMN IF NOT EXISTS tanggal DATE,
-    ADD COLUMN IF NOT EXISTS waktu TIME,
-    ADD COLUMN IF NOT EXISTS id_pembuat INT REFERENCES public.ustadz(id) ON DELETE SET NULL;
-
-ALTER TABLE public.jadwal
-    ALTER COLUMN tanggal SET DEFAULT CURRENT_DATE,
-    ALTER COLUMN waktu SET DEFAULT LOCALTIME;
-
 ALTER TABLE public.ustadz
     ALTER COLUMN password DROP NOT NULL;
 
@@ -218,7 +207,7 @@ BEGIN
         FROM pg_policies
         WHERE schemaname = 'public'
           AND tablename IN (
-              'santri', 'ustadz', 'setoran', 'jadwal', 'pengaturan',
+              'santri', 'ustadz', 'setoran', 'pengaturan',
               'app_profiles', 'legacy_login_attempts'
           )
     LOOP
@@ -235,19 +224,18 @@ $$;
 ALTER TABLE public.santri ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ustadz ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.setoran ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.jadwal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pengaturan ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.legacy_login_attempts ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON TABLE public.santri, public.ustadz, public.setoran,
-    public.jadwal, public.pengaturan, public.app_profiles FROM PUBLIC, anon;
+    public.pengaturan, public.app_profiles FROM PUBLIC, anon;
 REVOKE ALL ON TABLE public.legacy_login_attempts FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.app_profiles, public.legacy_login_attempts TO service_role;
 GRANT ALL ON TABLE public.santri, public.ustadz TO service_role;
 GRANT USAGE, SELECT ON SEQUENCE public.legacy_login_attempts_id_seq TO service_role;
 REVOKE ALL ON TABLE public.santri, public.ustadz, public.setoran,
-    public.jadwal, public.pengaturan, public.app_profiles FROM authenticated;
+    public.pengaturan, public.app_profiles FROM authenticated;
 
 DO $$
 DECLARE
@@ -269,16 +257,12 @@ BEGIN
 END
 $$;
 
-GRANT SELECT (id, kode, nama, kelompok, kelas, halaqoh, status, dibuat_pada)
+GRANT SELECT (id, kode, nama, kelompok, kelas, status, dibuat_pada)
     ON public.santri TO authenticated;
 GRANT SELECT (id, nama)
     ON public.ustadz TO authenticated;
 GRANT SELECT, INSERT
     ON public.setoran TO authenticated;
-GRANT SELECT
-    ON public.jadwal TO authenticated;
-GRANT INSERT (nama_kegiatan, kelompok, halaqoh, keterangan, tanggal, waktu, id_pembuat)
-    ON public.jadwal TO authenticated;
 GRANT SELECT, INSERT, UPDATE
     ON public.pengaturan TO authenticated;
 GRANT USAGE, SELECT
@@ -295,7 +279,6 @@ BEGIN
         'santri',
         'ustadz',
         'setoran',
-        'jadwal',
         'pengaturan'
     ]
     LOOP
@@ -305,7 +288,7 @@ BEGIN
                 'REVOKE ALL ON SEQUENCE %s FROM PUBLIC, anon, authenticated',
                 sequence_name
             );
-            IF table_name IN ('setoran', 'jadwal', 'pengaturan') THEN
+            IF table_name IN ('setoran', 'pengaturan') THEN
                 EXECUTE format(
                     'GRANT USAGE, SELECT ON SEQUENCE %s TO authenticated',
                     sequence_name
@@ -349,17 +332,6 @@ CREATE POLICY setoran_insert_by_ustadz
     WITH CHECK (
         private.current_app_role() IN ('Admin', 'Ustadz')
         AND id_ustadz = private.current_ustadz_id()
-    );
-
-CREATE POLICY jadwal_select_authenticated
-    ON public.jadwal FOR SELECT TO authenticated
-    USING (private.current_app_role() IN ('Admin', 'Ustadz', 'Santri'));
-
-CREATE POLICY jadwal_insert_by_admin
-    ON public.jadwal FOR INSERT TO authenticated
-    WITH CHECK (
-        private.current_app_role() = 'Admin'
-        AND id_pembuat = private.current_ustadz_id()
     );
 
 CREATE POLICY pengaturan_select_authenticated

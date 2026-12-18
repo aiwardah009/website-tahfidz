@@ -3,6 +3,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F7F2E8">
 <title>Dashboard Santri</title>
@@ -513,7 +514,7 @@
 
 <nav class="nav" id="nav"></nav>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -693,9 +694,7 @@ function tampilPosisi(rows) {
         }
 
         return `
-            ${esc(r.surah || '-')}
-            ayat ${esc(r.ayat_mulai ?? '-')}
-            – ${esc(r.ayat_selesai ?? '-')}
+            ${esc(teksRentangAyat(r))}
             <div class="muted small">
                 ${esc(formatTanggal(r.tanggal))}
             </div>
@@ -946,7 +945,6 @@ async function muatBeranda() {
                     nama,
                     kelompok,
                     kelas,
-                    halaqoh,
                     status
                 `)
                 .eq('id',sesi.id)
@@ -969,8 +967,7 @@ async function muatBeranda() {
                 ' · Kelompok ' + (santri.kelompok || '-');
 
             document.getElementById('detail-user').textContent =
-                'Kelas ' + (santri.kelas || '-') +
-                ' · Halaqoh ' + (santri.halaqoh || '-');
+                'Kelas ' + (santri.kelas || '-');
 
         }
 

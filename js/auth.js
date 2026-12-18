@@ -35,6 +35,18 @@ const MASA_SESI_MS = 14 * 24 * 60 * 60 * 1000;
 const KUNCI_WAKTU_LOGIN = 'tahfidz_login_at';
 const MAKS_SALAH_PIN = 5;
 
+// Tanggal hari ini menurut jam perangkat (bukan UTC), supaya setoran setelah Subuh tidak tercatat kemarin.
+function tanggalLokal(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// Data lokal yang memuat daftar nama santri harus ikut dibersihkan saat keluar dari akun.
+const KUNCI_CACHE_SANTRI = 'daftar_santri_cache';
+function bersihkanCacheLokal() {
+    try { localStorage.removeItem(KUNCI_CACHE_SANTRI); } catch (e) {}
+}
+
 function catatWaktuLogin() {
     try { localStorage.setItem(KUNCI_WAKTU_LOGIN, String(Date.now())); } catch (e) {}
 }
@@ -55,6 +67,7 @@ function bersihkanSesiLokal() {
         localStorage.removeItem(KUNCI_WAKTU_LOGIN);
         sessionStorage.removeItem('pin_terbuka');
     } catch (e) {}
+    bersihkanCacheLokal();
     try { supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) {}
 }
 
@@ -142,6 +155,7 @@ async function logout() {
     hapusPin(sesiLogout && sesiLogout.authUserId);
     SESI_CACHE = null;
     try { localStorage.removeItem(KUNCI_WAKTU_LOGIN); sessionStorage.removeItem('pin_terbuka'); } catch (e) {}
+    bersihkanCacheLokal();
     window.location.replace('index.html');
 }
 
@@ -194,6 +208,17 @@ function ambilAntrianAkun(sesi) {
 function simpanAntrianAkun(sesi, antrian) {
     if (!Array.isArray(antrian)) throw new Error('Format draft lokal tidak valid.');
     localStorage.setItem(keyAntrianAkun(sesi), JSON.stringify(antrian));
+}
+
+// Menyimpan sisa draft setelah sinkron tanpa menghapus draft baru yang ditambahkan selama proses berjalan.
+function gabungSisaAntrian(sesi, jumlahAwal, sisa) {
+    let terbaru = [];
+    try { terbaru = ambilAntrianAkun(sesi); } catch (e) { terbaru = []; }
+    simpanAntrianAkun(sesi, sisa.concat(terbaru.slice(jumlahAwal)));
+}
+
+function galatDuplikat(error) {
+    return !!error && (error.code === '23505' || /duplicate key|unik_setoran_harian/i.test(error.message || ''));
 }
 
 // ===== PIN opsional (kunci lokal di perangkat) =====

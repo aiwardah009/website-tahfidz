@@ -2,9 +2,10 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#12382C">
-<title>Masukkan PIN - Sistem Informasi Tahfidz Santri</title>
+<title>Masukkan PIN - SITAS</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css_frontend.css">
 </head>
@@ -12,7 +13,7 @@
 <div class="login-hero" data-sky>
   <div class="login-in">
     <div class="login-logo" aria-hidden="true">TD</div>
-    <h1>Tahfidz Darussalam</h1>
+    <h1>SITAS</h1>
     <p>Aplikasi terkunci</p>
   </div>
 </div>
@@ -28,7 +29,7 @@
     <button type="button" class="btn sec" id="btn-password">Masuk dengan password</button>
   </form>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script>

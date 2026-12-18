@@ -1,5 +1,5 @@
 -- Schema Database Sistem Informasi Tahfidz Santri (Versi 2 — mengikuti revisi pesantren)
--- 4 tabel: santri, ustadz, setoran, jadwal
+-- 3 tabel: santri, ustadz, setoran
 -- Jalankan di Supabase SQL Editor
 
 -- ============================================
@@ -11,7 +11,6 @@ CREATE TABLE santri (
     nama VARCHAR(100) NOT NULL,
     kelompok VARCHAR(10) CHECK (kelompok IN ('Sore', 'Malam')) NOT NULL,
     kelas VARCHAR(50),
-    halaqoh VARCHAR(50),
     status VARCHAR(20) DEFAULT 'Aktif',
     username VARCHAR(50) UNIQUE, -- nullable, diisi kalau santri dibuatkan akun
     password VARCHAR(255)        -- hash, nullable
@@ -56,17 +55,6 @@ CREATE TABLE setoran (
 CREATE UNIQUE INDEX unik_setoran_harian
 ON setoran (id_santri, jenis, tanggal)
 WHERE jenis IN ('Ziyadah', 'Murajaah');
-
--- ============================================
--- 4. TABEL JADWAL (versi sederhana, tanpa deteksi konflik otomatis)
--- ============================================
-CREATE TABLE jadwal (
-    id SERIAL PRIMARY KEY,
-    nama_kegiatan VARCHAR(100) NOT NULL,
-    kelompok VARCHAR(10) CHECK (kelompok IN ('Sore', 'Malam')),
-    halaqoh VARCHAR(50), -- nullable: kalau diisi, jadwal khusus halaqoh itu saja
-    keterangan TEXT       -- bebas, misal "Senin-Rabu-Jumat jam 15.30"
-);
 
 -- ============================================
 -- Akun Admin pertama (WAJIB diganti passwordnya setelah sistem jalan)

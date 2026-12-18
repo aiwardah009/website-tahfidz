@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F7F2E8">
 <title>Input Setoran/Ujian</title>
@@ -57,6 +58,7 @@
       <div id="field-ayat">
         <label>Surah<input type="text" id="surah" placeholder="Misal: Al-Baqarah"></label>
         <label>Ayat mulai<input type="number" id="ayat_mulai" min="1"></label>
+        <label>Surah selesai (isi bila pindah surah)<input type="text" id="surah-selesai-ayat" placeholder="Kosongkan bila masih satu surah"></label>
         <label>Ayat selesai<input type="number" id="ayat_selesai" min="1"></label>
       </div>
       <div id="field-surah-range" style="display:none">
@@ -75,14 +77,15 @@
 
   <div class="btn-row no-print"><a class="btn sec sm" href="draft-belum-tersinkron.html">Draft belum tersinkron</a><a class="btn sec sm" id="btn-kembali" href="dashboard-ustadz.html">Kembali</a></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
 <script>
 const sesi = requireRole(['Ustadz', 'Admin']);
 if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document.getElementById('btn-kembali').href = h; document.getElementById('kembali-atas').href = h; }
-        document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+        document.getElementById('tanggal').value = tanggalLokal();
+        document.getElementById('tanggal').max = tanggalLokal();
 
         function toggleFieldAyat() {
             const jenis = document.getElementById('jenis').value;
@@ -127,13 +130,13 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
             if (!id) { box.style.display = 'none'; return; }
 
             if (!navigator.onLine) { box.style.display = 'none'; return; }
-            const { data: z } = await supabaseClient.from('setoran').select('surah, ayat_mulai, ayat_selesai, tanggal')
+            const { data: z } = await supabaseClient.from('setoran').select('surah, surah_selesai, ayat_mulai, ayat_selesai, tanggal')
                 .eq('id_santri', id).eq('jenis', 'Ziyadah').order('tanggal', { ascending: false }).limit(1);
-            const { data: m } = await supabaseClient.from('setoran').select('surah, ayat_mulai, ayat_selesai, tanggal')
+            const { data: m } = await supabaseClient.from('setoran').select('surah, surah_selesai, ayat_mulai, ayat_selesai, tanggal')
                 .eq('id_santri', id).eq('jenis', 'Murajaah').order('tanggal', { ascending: false }).limit(1);
 
             const fmt = (row) => row && row.length > 0
-                ? `${esc(row[0].surah)} ayat ${esc(row[0].ayat_mulai)}-${esc(row[0].ayat_selesai)} (${esc(row[0].tanggal)})`
+                ? `${esc(teksRentangAyat(row[0]))} (${esc(row[0].tanggal)})`
                 : 'Belum ada data';
             box.innerHTML = `<strong>Posisi terakhir:</strong><br>Ziyadah: ${fmt(z)}<br>Murajaah: ${fmt(m)}`;
             box.style.display = 'block';
@@ -163,7 +166,24 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
                 if (cek && cek.length > 0) return { sukses: false, alasan: 'duplicate' };
             }
             const { error } = await supabaseClient.from('setoran').insert(payload);
+            if (error && galatDuplikat(error)) return { sukses: false, alasan: 'duplicate' };
             return error ? { sukses: false, alasan: 'error', pesan: error.message } : { sukses: true };
+        }
+
+        function validasiSetoran(p, setengahJuz) {
+            if (!Number.isInteger(p.id_santri)) return 'Pilih santri terlebih dahulu.';
+            const juz = Number(p.juz);
+            if (!Number.isInteger(juz) || juz < 1 || juz > 30) return 'Juz harus berupa angka 1 sampai 30.';
+            if (!p.tanggal) return 'Tanggal wajib diisi.';
+            if (p.tanggal > tanggalLokal()) return 'Tanggal tidak boleh melewati hari ini.';
+            if (['Ziyadah', 'Murajaah'].includes(p.jenis)) {
+                if (!p.surah) return 'Surah wajib diisi.';
+                const mulai = Number(p.ayat_mulai), selesai = Number(p.ayat_selesai);
+                if (!Number.isInteger(mulai) || !Number.isInteger(selesai) || mulai < 1 || selesai < 1) return 'Ayat mulai dan ayat selesai harus berupa angka minimal 1.';
+                if (String(p.surah).toLowerCase() === String(p.surah_selesai).toLowerCase() && selesai < mulai) return 'Ayat selesai tidak boleh lebih kecil dari ayat mulai pada surah yang sama.';
+            }
+            if (p.catatan && p.catatan.length > 500) return 'Catatan terlalu panjang (maksimal 500 karakter).';
+            return '';
         }
 
         document.getElementById('form-setoran').addEventListener('submit', async function (e) {
@@ -181,13 +201,16 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
                 surah: surahMulai || null,
                 surah_selesai: ujianSetengahJuz
                     ? document.getElementById('surah-selesai').value.trim() || null
-                    : surahMulai || null,
+                    : document.getElementById('surah-selesai-ayat').value.trim() || surahMulai || null,
                 ayat_mulai: ujianSetengahJuz ? null : document.getElementById('ayat_mulai').value || null,
                 ayat_selesai: ujianSetengahJuz ? null : document.getElementById('ayat_selesai').value || null,
                 predikat: document.getElementById('predikat').value,
                 catatan: document.getElementById('catatan').value.trim() || null,
                 id_ustadz: sesi.ustadzId
             };
+
+            const galat = validasiSetoran(payload, ujianSetengahJuz);
+            if (galat) { tampilPesan(galat, 'gagal'); return; }
 
             if (!navigator.onLine) {
                 const antrian = ambilAntrian(); antrian.push(payload); simpanAntrian(antrian); perbaruiBadge();
@@ -200,7 +223,7 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
                 if (hasil.sukses) {
                     tampilPesan('Data berhasil disimpan.', 'sukses');
                     this.reset();
-                    document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+                    document.getElementById('tanggal').value = tanggalLokal();
                     document.getElementById('posisi-terakhir').style.display = 'none';
                 } else if (hasil.alasan === 'duplicate') {
                     tampilPesan('Data ditolak: santri ini sudah tercatat untuk jenis dan tanggal yang sama.', 'gagal');
@@ -233,7 +256,7 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
                         if (!hasil.sukses && hasil.alasan !== 'duplicate') sisa.push(item);
                     } catch (e) { sisa.push(item); }
                 }
-                simpanAntrian(sisa); perbaruiBadge();
+                gabungSisaAntrian(sesi, antrian.length, sisa); perbaruiBadge();
             } finally {
                 sedangSinkronAntrian = false;
             }
@@ -267,6 +290,7 @@ function bangunIndeks() {
   });
 }
 new MutationObserver(bangunIndeks).observe(selSantri, { childList: true });
+bangunIndeks(); // daftar santri dari cache offline sudah terisi sebelum pengamat ini dipasang
 function perbaruiSinkron() { document.getElementById('status-sinkron').innerHTML = ic('sync', 14) + teksSinkron(); }
 perbaruiSinkron(); setInterval(perbaruiSinkron, 5000);
 window.addEventListener('online', perbaruiSinkron); window.addEventListener('offline', perbaruiSinkron);

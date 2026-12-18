@@ -1,4 +1,4 @@
-# Sistem Informasi Tahfidz Santri (v2 — JavaScript + Supabase)
+# SITAS - Sistem Informasi Tahfidz Santri
 
 ## Setup dari Nol
 
@@ -10,9 +10,13 @@ Jalankan file SQL di Supabase SQL Editor **berurutan**. Jangan menjalankan `data
 4. `sql/migration_v10_nomor_wa.sql` (nomor WhatsApp menjadi VARCHAR(15), hanya angka)
 5. `sql/migration_v11_kontak_admin.sql` (nomor WhatsApp admin)
 6. `sql/migration_v12_pengaturan_permissions.sql` (izin simpan pengaturan notifikasi)
-7. Deploy Edge Function `supabase/functions/manage-accounts` (`supabase functions deploy manage-accounts`)
-8. Isi `js/supabase-client.js` dengan `SUPABASE_URL` dan `SUPABASE_ANON_KEY`
-9. Publikasikan lewat GitHub Pages, lalu buka `index.html` dan login dengan akun Admin
+7. `sql/migration_v13_santri_nonaktif_sesi.sql` (pencabutan sesi santri nonaktif)
+8. `sql/migration_v14_kode_santri_otomatis.sql` (mengisi kode lama dan membuat kode otomatis, misalnya `SAN-0001`)
+9. `sql/migration_v15_persiapan_hapus_halaqoh_santri.sql` (membuat halaqoh santri opsional selama transisi)
+10. Deploy Edge Function `supabase/functions/manage-accounts` (`supabase functions deploy manage-accounts`), lalu publikasikan frontend terbaru
+11. Setelah aplikasi dan Edge Function terbaru aktif dan pengguna memuat ulang aplikasi, jalankan `sql/migration_v16_hapus_halaqoh_santri.sql`, lalu `sql/migration_v17_hapus_jadwal_legacy.sql`
+12. Isi `js/supabase-client.js` dengan `SUPABASE_URL` dan `SUPABASE_ANON_KEY`
+13. Buka `index.html` dan login dengan akun Admin
 
 Catatan offline: buka semua halaman sekali saat online agar service worker menyimpan halaman dan library CDN ke cache.
 
@@ -79,10 +83,10 @@ Perubahan logika tampilan yang perlu diketahui:
 - Dashboard Admin/Ustadz: query ke tabel `users` dihapus (tabel itu tidak ada di schema; yang ada `ustadz`). Predikat dihitung sebagai `Lulus`/`Ulang` (sebelumnya A-E, tidak cocok dengan schema).
 - Laporan: tampilan mengikuti desain (total, Lulus, Ulang, ringkasan per santri, hasil ujian). Tombol ekspor hanya muncul untuk Admin.
 - Catat Setoran: kolom Surah/Ayat disembunyikan untuk Tasmi, Sambung Ayat, dan Tebak Ayat.
-- Halaqoh disembunyikan dari tampilan (kolom di database tetap ada).
+- Halaqoh dihapus dari data santri dan aplikasi.
 
 ## Fitur sesuai desain yang butuh database (migrasi v3)
-Jalankan **sekali** `sql/migrasi_v3.sql` di Supabase > SQL Editor (aman diulang, tidak menghapus data). Isinya: tabel `pengaturan` (batas hari Ziyadah/Murajaah), kolom pendukung jadwal lama, dan Supabase Realtime untuk `setoran` serta `jadwal`.
+Jalankan **sekali** `sql/migrasi_v3.sql` di Supabase > SQL Editor (aman diulang, tidak menghapus data). Isinya: tabel `pengaturan` (batas hari Ziyadah/Murajaah) dan Supabase Realtime untuk `setoran`.
 Fitur: halaman Pengaturan (Admin), daftar "Perlu perhatian" dan tanda merah, pemberitahuan untuk Santri, paraf ustadz di buku mutabaah, syarat/progres/percobaan di form ujian, filter periode di beranda, filter kelompok di laporan, dan penyegaran otomatis.
 
 ## Pemberitahuan dan WhatsApp (v9)

@@ -16,7 +16,6 @@ CREATE TABLE santri (
     nama VARCHAR(100) NOT NULL,
     kelompok VARCHAR(20) NOT NULL CHECK (kelompok IN ('Sore','Malam')),
     kelas VARCHAR(50) NOT NULL,
-    halaqoh VARCHAR(50) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'Aktif' CHECK (status IN ('Aktif','Tidak Aktif')),
     username VARCHAR(50) UNIQUE,
     password VARCHAR(255),
@@ -55,27 +54,13 @@ CREATE INDEX idx_setoran_santri ON setoran(id_santri);
 CREATE INDEX idx_setoran_jenis ON setoran(jenis);
 CREATE INDEX idx_setoran_ustadz ON setoran(id_ustadz);
 CREATE INDEX idx_setoran_juz ON setoran(juz);
-CREATE TABLE jadwal (
-    id SERIAL PRIMARY KEY,
-    nama_kegiatan VARCHAR(100) NOT NULL,
-    kelompok VARCHAR(20) NOT NULL CHECK (kelompok IN ('Sore','Malam')),
-    halaqoh VARCHAR(50) NOT NULL,
-    keterangan TEXT,
-    tanggal DATE NOT NULL,
-    waktu TIME NOT NULL,
-    dibuat_pada TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX idx_jadwal_tanggal ON jadwal(tanggal);
-CREATE INDEX idx_jadwal_kelompok ON jadwal(kelompok);
-CREATE INDEX idx_jadwal_halaqoh ON jadwal(halaqoh);
 
 INSERT INTO ustadz (nama, username, password, level)
 VALUES ('Admin Utama', 'admin', 'GANTI_DENGAN_HASH_BCRYPT_60_CHAR', 'Admin');
 
 CREATE OR REPLACE VIEW view_laporan_setoran AS
 SELECT s.id,s.tanggal,s.id_santri,san.kode AS kode_santri,san.nama AS nama_santri,
-       san.kelompok,san.kelas,san.halaqoh,s.jenis,s.juz,s.surah AS surah_mulai,
+       san.kelompok,san.kelas,s.jenis,s.juz,s.surah AS surah_mulai,
        s.ayat_mulai,s.surah_selesai,s.ayat_akhir,s.predikat,s.catatan,
        s.id_ustadz,u.nama AS nama_ustadz,s.dibuat_pada
 FROM setoran s JOIN santri san ON san.id=s.id_santri JOIN ustadz u ON u.id=s.id_ustadz;
@@ -84,7 +69,7 @@ CREATE OR REPLACE VIEW view_rekap_jenis_setoran AS
 SELECT jenis, COUNT(*) AS jumlah FROM setoran GROUP BY jenis ORDER BY jenis;
 
 CREATE OR REPLACE VIEW view_rekap_santri AS
-SELECT san.id,san.kode,san.nama,san.kelompok,san.kelas,san.halaqoh,san.status,
+SELECT san.id,san.kode,san.nama,san.kelompok,san.kelas,san.status,
        COUNT(s.id) AS total_pencatatan,
        COUNT(*) FILTER (WHERE s.jenis='Ziyadah') AS total_ziyadah,
        COUNT(*) FILTER (WHERE s.jenis='Murajaah') AS total_murajaah,
@@ -93,14 +78,13 @@ SELECT san.id,san.kode,san.nama,san.kelompok,san.kelas,san.halaqoh,san.status,
        COUNT(*) FILTER (WHERE s.predikat='Lulus') AS total_lulus,
        COUNT(*) FILTER (WHERE s.predikat='Ulang') AS total_ulang
 FROM santri san LEFT JOIN setoran s ON s.id_santri=san.id
-GROUP BY san.id,san.kode,san.nama,san.kelompok,san.kelas,san.halaqoh,san.status;
+GROUP BY san.id,san.kode,san.nama,san.kelompok,san.kelas,san.status;
 
 -- RLS: aplikasi V6 masih menggunakan custom login/localStorage,
 -- bukan Supabase Auth. Karena itu auth.uid() belum bisa dipakai.
 ALTER TABLE santri ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ustadz ENABLE ROW LEVEL SECURITY;
 ALTER TABLE setoran ENABLE ROW LEVEL SECURITY;
-ALTER TABLE jadwal ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "santri_select" ON santri FOR SELECT TO anon,authenticated USING (true);
 CREATE POLICY "santri_insert" ON santri FOR INSERT TO anon,authenticated WITH CHECK (true);
@@ -113,9 +97,5 @@ CREATE POLICY "setoran_select" ON setoran FOR SELECT TO anon,authenticated USING
 CREATE POLICY "setoran_insert" ON setoran FOR INSERT TO anon,authenticated WITH CHECK (true);
 CREATE POLICY "setoran_update" ON setoran FOR UPDATE TO anon,authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "setoran_delete" ON setoran FOR DELETE TO anon,authenticated USING (true);
-CREATE POLICY "jadwal_select" ON jadwal FOR SELECT TO anon,authenticated USING (true);
-CREATE POLICY "jadwal_insert" ON jadwal FOR INSERT TO anon,authenticated WITH CHECK (true);
-CREATE POLICY "jadwal_update" ON jadwal FOR UPDATE TO anon,authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "jadwal_delete" ON jadwal FOR DELETE TO anon,authenticated USING (true);
 
 COMMIT;

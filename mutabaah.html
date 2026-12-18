@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F7F2E8">
 <title>Mutabaah</title>
@@ -19,7 +20,7 @@
 </header>
 <main class="wrap" id="isi"></main>
 <nav class="nav" id="nav"></nav>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -58,6 +59,22 @@ async function lengkapiRelasi(rows) {
     }));
 }
 let TANDA = {};
+let UJIAN = [], UJIAN_GAGAL = false;
+const JENIS_UJIAN = ['Ujian Setengah Juz', 'Tasmi', 'Sambung Ayat', 'Tebak Ayat'];
+function htmlUjian() {
+    if (UJIAN_GAGAL) return '<div class="empty card">Hasil ujian belum dapat dimuat.</div>';
+    const lulus = UJIAN.filter(r => r.predikat === 'Lulus').length, ulang = UJIAN.length - lulus;
+    const ent = UJIAN.map(r => {
+        const u = r.predikat !== 'Lulus';
+        const label = r.jenis === 'Ujian Setengah Juz' ? 'Ujian ½ Juz' : r.jenis;
+        const lokasi = r.jenis === 'Ujian Setengah Juz' && r.surah ? esc(r.surah) + (r.surah_selesai ? ' – ' + esc(r.surah_selesai) : '') : '';
+        const bln = NAMA_BULAN[+r.tanggal.slice(5, 7) - 1].slice(0, 3);
+        return '<div class="ent"><div class="dt"><b>' + esc(r.tanggal.slice(8, 10)) + '</b><span>' + esc(bln) + '</span></div><div class="bd"><div class="l1"><div><b>' + esc(label) + '</b> <em>' + (r.juz ? '· Juz ' + esc(r.juz) : '') + '</em></div><span class="nil ' + (u ? 'u' : '') + '">' + (u ? 'U' : 'L') + '</span></div>'
+            + (lokasi ? '<div class="small muted">' + lokasi + '</div>' : '') + (r.catatan ? '<div class="small muted">' + esc(r.catatan) + '</div>' : '') + '</div></div>';
+    }).join('') || '<div class="empty">Belum ada hasil ujian.</div>';
+    return '<div class="paper"><div class="paper-h"><b>HASIL UJIAN</b><span>Setengah Juz, Tasmi, Sambung Ayat, Tebak Ayat</span></div>' + ent
+        + '<div class="paper-f"><span>Lulus ' + lulus + '</span><span>Ulang ' + ulang + '</span></div></div>';
+}
 async function muatMutabaah() {
     if (sesi.role === 'Santri') {
         document.getElementById('hero-eb').textContent = 'Akun Santri';
@@ -65,6 +82,8 @@ async function muatMutabaah() {
         document.getElementById('hero-sub').textContent = sesi.nama;
         const data = await kueri(q => q.eq('id_santri', sesi.id).order('tanggal', { ascending: false }));
         SEMUA = data.map(r => ({ ...r, ayat_selesai: r.ayat_selesai ?? r.ayat_akhir, santri: { nama: sesi.nama, kode: '' } }));
+        const hu = await supabaseClient.from('setoran').select('*').eq('id_santri', sesi.id).in('jenis', JENIS_UJIAN).order('tanggal', { ascending: false });
+        UJIAN_GAGAL = !!hu.error; UJIAN = hu.data || [];
         aktif = 'saya'; tampilBuku();
     } else {
         SEMUA = await lengkapiRelasi(await kueri(q => q.order('tanggal', { ascending: false })));
@@ -118,7 +137,7 @@ function tampilBuku() {
         + '<button type="button" class="chip ' + (bulan === 'semua' ? 'on' : '') + '" data-bulan="semua">Semua</button>';
     const ent = baris.map(r => {
         const hari = HARI[new Date(r.tanggal + 'T00:00:00').getDay()], u = r.predikat !== 'Lulus';
-        const lokasi = r.surah ? esc(r.surah) + ' ' + esc(r.ayat_mulai) + '–' + esc(r.ayat_selesai) : '—';
+        const lokasi = esc(teksRentangAyat(r));
         return '<div class="ent"><div class="dt"><b>' + esc(r.tanggal.slice(8, 10)) + '</b><span>' + hari + '</span></div><div class="bd"><div class="l1"><div><b>' + lokasi + '</b> <em>' + (r.juz ? '· Juz ' + esc(r.juz) : '') + '</em></div><span class="nil ' + (u ? 'u' : '') + '">' + (u ? 'U' : 'L') + '</span></div>' + (r.catatan ? '<q>' + esc(r.catatan) + '</q>' : '') + (r.ustadz && r.ustadz.nama ? '<div class="paraf">Paraf: ' + esc(r.ustadz.nama) + '</div>' : '') + '</div></div>';
     }).join('') || '<div class="empty">Belum ada catatan ' + tab + ' pada periode ini.</div>';
     const aksi = sesi.role === 'Admin' ? '<div class="btn-row no-print"><button type="button" class="btn sm" onclick="window.print()"><span data-ic="dl"></span>Ekspor PDF</button><button type="button" class="btn sec sm" onclick="window.print()">Cetak</button></div><div class="small muted no-print">Ekspor PDF dan cetak hanya untuk Admin.</div>' : '';

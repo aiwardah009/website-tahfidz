@@ -21,6 +21,17 @@ const IKON = {
   warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/>'
 };
 function ic(n, s) { s = s || 20; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IKON[n]+'</svg>'; }
+// Teks rentang hafalan, mendukung dua surah. Hasilnya teks biasa (pemanggil wajib esc()).
+// Contoh: "Al-Baqarah 10–20" atau "Al-Baqarah 250 – Ali Imran 10".
+function teksRentangAyat(r) {
+  if (!r || !r.surah) return '—';
+  const a1 = r.ayat_mulai, a2 = r.ayat_selesai != null ? r.ayat_selesai : r.ayat_akhir;
+  const adaA1 = a1 !== null && a1 !== undefined && a1 !== '', adaA2 = a2 !== null && a2 !== undefined && a2 !== '';
+  if (r.surah_selesai && String(r.surah_selesai).toLowerCase() !== String(r.surah).toLowerCase()) {
+    return r.surah + (adaA1 ? ' ' + a1 : '') + ' – ' + r.surah_selesai + (adaA2 ? ' ' + a2 : '');
+  }
+  return r.surah + (adaA1 ? ' ' + a1 : '') + (adaA2 ? '–' + a2 : '');
+}
 function esc(t) { return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 async function cetakLaporanDenganLogo() {
   const logo = document.querySelector('#print-report .print-report-header img');
@@ -49,7 +60,7 @@ let permintaanBadgePemberitahuan = 0;
 function renderNav(aktif) {
   const s = ambilSesi(); const el = document.getElementById('nav');
   if (!s || !el) return;
-  const brand = '<div class="sidebar-brand"><img src="icon-192.png" alt=""><span class="sidebar-brand-copy"><strong>Tahfidz Darussalam</strong><small>Pondok Pesantren Darussalam Cigunder</small></span></div>';
+  const brand = '<div class="sidebar-brand"><img src="icon-192.png" alt=""><span class="sidebar-brand-copy"><strong>SITAS</strong><small>Pondok Pesantren Darussalam Cigunder</small></span></div>';
   el.innerHTML = brand + (MENU[s.role] || []).map(m => {
     const badge = s.role === 'Santri' && m[0] === 'pemberitahuan.html'
       ? '<span class="nav-badge" id="badge-pemberitahuan" role="status" aria-live="polite"></span>'
@@ -155,7 +166,7 @@ function profilHeader() {
   const hin = hero.querySelector('.hero-in');
   const top = document.createElement('div'); top.className = 'hk-top';
   const identityHtml = hero.hasAttribute('data-dashboard-logo')
-    ? '<img class="hk-logo" src="icon-192.png" alt="Logo Tahfidz Darussalam">'
+    ? '<img class="hk-logo" src="icon-192.png" alt="Logo SITAS">'
     : '<div class="hk-av" id="hk-av" aria-hidden="true">' + esc(inisial(teksNama())) + '</div>';
   top.innerHTML = identityHtml + '<div class="hk-nama"></div>'
     + '<a class="hk-bell" href="pemberitahuan.html" aria-label="Pemberitahuan">' + ic('bell', 22) + '<span class="hk-dot" id="hk-dot" hidden></span></a>';
@@ -198,7 +209,7 @@ function tampilSplash() {
   if (document.getElementById('splash')) return;
   const el = document.createElement('div'); el.id = 'splash'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = '<div class="sp-arch"><svg viewBox="0 0 200 300" preserveAspectRatio="none"><path d="M6 300V150C6 100 56 88 100 22C144 88 194 100 194 150V300" fill="rgba(255,253,248,.55)" stroke="#B8862B" stroke-width="2"/></svg>'
-    + '<div class="sp-in"><div class="sp-logo">' + logoSvg(84) + '</div><h1>Sistem Tahfidz</h1><p>Pondok Pesantren Darussalam Cigunder</p><div class="sp-bar"><i></i></div><small>Memuat aplikasi...</small></div></div>';
+    + '<div class="sp-in"><div class="sp-logo">' + logoSvg(84) + '</div><h1>SITAS</h1><p>Pondok Pesantren Darussalam Cigunder</p><div class="sp-bar"><i></i></div><small>Memuat aplikasi...</small></div></div>';
   document.body.appendChild(el);
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 450); }, 1300);
 }
@@ -238,6 +249,21 @@ function teksSinkron() {
   return n > 0 ? 'Online · ' + n + ' setoran menunggu dikirim' : 'Online · semua data tersinkron';
 }
 document.addEventListener('DOMContentLoaded', hiasHalaman);
+
+// Menyiapkan daftar santri untuk pencatatan offline: setiap kali Admin atau Ustadz membuka
+// halaman saat online, daftar nama santri disimpan di perangkat (tidak perlu membuka form setoran dulu).
+async function siapkanDaftarSantriOffline() {
+  try {
+    if (!navigator.onLine || typeof ambilSesi !== 'function' || typeof supabaseClient === 'undefined') return;
+    const sesi = ambilSesi();
+    if (!sesi || !['Admin', 'Ustadz'].includes(sesi.role)) return;
+    const hasil = await supabaseClient.from('santri').select('id, kode, nama').order('nama');
+    if (!hasil.error && Array.isArray(hasil.data) && hasil.data.length) {
+      localStorage.setItem('daftar_santri_cache', JSON.stringify(hasil.data));
+    }
+  } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(siapkanDaftarSantriOffline, 1500));
 
 function nomorWa(nomor) {
     let angka = String(nomor || '').replace(/\D/g, '');

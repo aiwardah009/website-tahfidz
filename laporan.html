@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F7F2E8">
 <title>Laporan</title>
@@ -74,7 +75,7 @@
 </main>
 <section id="print-report" class="print-report"></section>
 <nav class="nav" id="nav"></nav>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
@@ -116,7 +117,7 @@ async function muatLaporan() {
     }
     const [setoranHasil, santriHasil] = await Promise.all([
         ambilSemuaSetoran(dari, sampai),
-        supabaseClient.from('santri').select('id,nama,kode,kelompok,kelas,halaqoh,status').order('nama')
+        supabaseClient.from('santri').select('id,nama,kode,kelompok,kelas,status').order('nama')
     ]);
     if (setoranHasil.error || santriHasil.error) {
         const detail = setoranHasil.error ? setoranHasil.error.message : santriHasil.error.message;
@@ -213,7 +214,7 @@ function renderLaporanCetak({ santriDilihat, data, map, dari, sampai, lulus }) {
                 '</td><td>' + esc(row.juz || '—') + '</td><td>' + lokasiCetak(row) + '</td><td>' + hasil +
                 '</td><td>' + esc(row.catatan || '—') + '</td></tr>';
         }).join('') || '<tr><td colspan="6" class="print-empty-cell">Belum ada catatan pada periode ini.</td></tr>';
-        const identitas = [santri.kode, santri.kelompok, santri.kelas, santri.halaqoh]
+        const identitas = [santri.kode, santri.kelompok, santri.kelas]
             .filter(Boolean).map(esc).join(' · ');
         return '<section class="print-student"><h3>' + String(index + 1).padStart(2, '0') + '. ' + esc(santri.nama) +
             '</h3><p class="print-student-meta">' + identitas + ' · Status: ' + esc(santri.status || '—') +
