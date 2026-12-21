@@ -4,12 +4,18 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SITAS">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F7F2E8">
+<meta name="theme-color" content="#2F7B7E">
 <title>Dashboard Admin</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css_frontend.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="tema-kaca.css">
 </head>
 <body>
 
@@ -97,8 +103,8 @@
     <div class="title">
       Setoran 7 hari terakhir
       <span class="legend">
-        <span><i style="background:#1D4D3E"></i>Ziyadah</span>
-        <span><i style="background:#B8862B"></i>Murajaah</span>
+        <span><i style="background:#0B5A5E"></i>Ziyadah</span>
+        <span><i style="background:#C9A44C"></i>Murajaah</span>
       </span>
     </div>
     <div class="chart-box">
@@ -248,11 +254,7 @@ async function muatData() {
       .select('id', { count: 'exact', head: true })
       .eq('status', 'Aktif'),
 
-    supabaseClient
-      .from('setoran')
-      .select('tanggal,predikat,jenis')
-      .gte('tanggal', dari)
-      .lte('tanggal', iso(now))
+    ambilSemuaBaris(() => supabaseClient.from('setoran').select('tanggal,predikat,jenis').gte('tanggal', dari).lte('tanggal', iso(now)))
 
   ]);
 
@@ -383,8 +385,8 @@ function gambar() {
         ),
 
         datasets: [
-          bar('Ziyadah', '#1D4D3E'),
-          bar('Murajaah', '#B8862B')
+          bar('Ziyadah', '#0B5A5E'),
+          bar('Murajaah', '#C9A44C')
         ]
       },
 
@@ -402,7 +404,7 @@ function gambar() {
           y: {
             beginAtZero: true,
             ticks: { precision: 0 },
-            grid: { color: '#EFE7D6' },
+            grid: { color: '#CFE0DF' },
             border: { display: false }
           },
 
@@ -424,7 +426,7 @@ function gambar() {
 
         datasets: [{
           data: [lulus, ulang],
-          backgroundColor: ['#1D4D3E', '#B63A2B'],
+          backgroundColor: ['#0B5A5E', '#B63A2B'],
           borderWidth: 0
         }]
       },
@@ -548,6 +550,7 @@ document.getElementById('periode').addEventListener(
 muatData();
 
 pantauPerubahan('setoran', muatData, 60000);
+window.addEventListener('antrian-tersinkron', muatData);
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');

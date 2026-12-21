@@ -4,11 +4,16 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SITAS">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F7F2E8">
+<meta name="theme-color" content="#2F7B7E">
 <title>Dashboard Santri</title>
 
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css_frontend.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
@@ -29,8 +34,8 @@
     display:grid;
     place-items:center;
     border-radius:15px;
-    background:#EDE3C5;
-    color:#8A6823;
+    background:#F1E6BE;
+    color:#8A6A1E;
     font-size:19px;
     font-weight:800;
 }
@@ -42,7 +47,7 @@
 .dashboard-welcome-info b {
     display:block;
     font-size:14px;
-    color:#174D3E;
+    color:#0B3A3D;
 }
 
 .dashboard-welcome-info small {
@@ -61,7 +66,7 @@
     justify-content:space-between;
     gap:10px;
     margin:0 0 12px;
-    color:#174D3E;
+    color:#0B3A3D;
     font-size:16px;
     font-weight:800;
 }
@@ -94,13 +99,13 @@
     display:grid;
     place-items:center;
     border-radius:12px;
-    background:#EAF1EC;
-    color:#1D4D3E;
+    background:#D5EEEE;
+    color:#0B5A5E;
 }
 
 .posisi-icon.emas {
-    background:#F5EDD9;
-    color:#A77B27;
+    background:#F1E6BE;
+    color:#8A6A1E;
 }
 
 .posisi-info {
@@ -111,7 +116,7 @@
 .posisi-info b {
     display:block;
     font-size:13px;
-    color:#174D3E;
+    color:#0B3A3D;
     margin-bottom:5px;
 }
 
@@ -141,7 +146,7 @@
 .chart-heading .title {
     font-size:15px;
     font-weight:800;
-    color:#174D3E;
+    color:#0B3A3D;
 }
 
 .legend {
@@ -195,13 +200,13 @@
     display:grid;
     place-items:center;
     border-radius:12px;
-    background:#F5EDD9;
-    color:#9A7227;
+    background:#F1E6BE;
+    color:#8A6A1E;
 }
 
 .notif-icon.hijau {
-    background:#EAF1EC;
-    color:#1D4D3E;
+    background:#D5EEEE;
+    color:#0B5A5E;
 }
 
 .notif-icon.merah {
@@ -218,7 +223,7 @@
     display:block;
     font-size:13px;
     line-height:1.5;
-    color:#174D3E;
+    color:#0B3A3D;
 }
 
 .notif-content small {
@@ -288,7 +293,7 @@
 
 .dashboard-link-info b {
     display:block;
-    color:#174D3E;
+    color:#0B3A3D;
     font-size:13px;
 }
 
@@ -350,6 +355,7 @@
     }
 }
 </style>
+<link rel="stylesheet" href="tema-kaca.css">
 </head>
 
 <body>
@@ -419,12 +425,12 @@
 
             <div class="legend">
                 <span>
-                    <i style="background:#1D4D3E"></i>
+                    <i style="background:#0B5A5E"></i>
                     Ziyadah
                 </span>
 
                 <span>
-                    <i style="background:#B8862B"></i>
+                    <i style="background:#C9A44C"></i>
                     Murajaah
                 </span>
             </div>
@@ -608,14 +614,14 @@ function buatGrafik(rows) {
                     {
                         label:'Ziyadah',
                         data:lb.map(b => perBulan[b].Ziyadah),
-                        backgroundColor:'#1D4D3E',
+                        backgroundColor:'#0B5A5E',
                         borderRadius:6,
                         barThickness:14
                     },
                     {
                         label:'Murajaah',
                         data:lb.map(b => perBulan[b].Murajaah),
-                        backgroundColor:'#B8862B',
+                        backgroundColor:'#C9A44C',
                         borderRadius:6,
                         barThickness:14
                     }
@@ -632,7 +638,7 @@ function buatGrafik(rows) {
                     },
 
                     tooltip:{
-                        backgroundColor:'#174D3E',
+                        backgroundColor:'#0B3A3D',
                         padding:10,
                         cornerRadius:8
                     }
@@ -646,7 +652,7 @@ function buatGrafik(rows) {
                             font:{size:10}
                         },
                         grid:{
-                            color:'#EFE7D6'
+                            color:'#CFE0DF'
                         },
                         border:{
                             display:false
@@ -710,7 +716,7 @@ function tampilPosisi(rows) {
         <div class="posisi-item">
 
             <div class="posisi-icon">
-                ${ic('book-open',20)}
+                ${ic('book',20)}
             </div>
 
             <div class="posisi-info">
@@ -723,7 +729,7 @@ function tampilPosisi(rows) {
         <div class="posisi-item">
 
             <div class="posisi-icon emas">
-                ${ic('refresh-cw',20)}
+                ${ic('sync',20)}
             </div>
 
             <div class="posisi-info">
@@ -972,17 +978,11 @@ async function muatBeranda() {
         }
 
         // Ambil data setoran
-        let rs = await supabaseClient
-            .from('setoran')
-            .select('*, ustadz(nama)')
-            .eq('id_santri',sesi.id);
+        let rs = await ambilSemuaBaris(() => supabaseClient.from('setoran').select('*, ustadz(nama)').eq('id_santri', sesi.id));
 
         if (rs.error) {
 
-            rs = await supabaseClient
-                .from('setoran')
-                .select('*')
-                .eq('id_santri',sesi.id);
+            rs = await ambilSemuaBaris(() => supabaseClient.from('setoran').select('*').eq('id_santri', sesi.id));
 
         }
 

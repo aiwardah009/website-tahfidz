@@ -65,6 +65,19 @@ async function muatBatas() {
 // MEMUAT DATA SANTRI YANG PERLU PERHATIAN
 // ============================================
 
+// Tanggal setoran terakhir per santri dan jenis. Cara cepat: fungsi database terakhir_setoran() (migration_v19)
+// yang menghitung di server, sehingga tidak perlu menarik seluruh riwayat setiap dashboard dibuka.
+// Bila fungsi itu belum dipasang, kembali ke cara lama (semua baris, berhalaman).
+let RPC_TERAKHIR_ADA = null;
+async function ambilTerakhirSetoran() {
+    if (RPC_TERAKHIR_ADA !== false) {
+        const rpc = await supabaseClient.rpc('terakhir_setoran');
+        if (!rpc.error && Array.isArray(rpc.data)) { RPC_TERAKHIR_ADA = true; return { data: rpc.data, error: null }; }
+        if (rpc.error && rpc.error.code && /^(PGRST202|42883)$/.test(rpc.error.code)) RPC_TERAKHIR_ADA = false; // fungsi belum ada
+    }
+    return ambilSemuaBaris(() => supabaseClient.from('setoran').select('id_santri, jenis, tanggal').in('jenis', ['Ziyadah', 'Murajaah']));
+}
+
 async function muatTanda() {
 
     const [batas, hasilSantri, hasilSetoran] = await Promise.all([
@@ -84,10 +97,7 @@ async function muatTanda() {
             `)
             .eq('status', 'Aktif'),
 
-        supabaseClient
-            .from('setoran')
-            .select('id_santri, jenis, tanggal')
-            .in('jenis', ['Ziyadah', 'Murajaah'])
+        ambilTerakhirSetoran()
 
     ]);
 

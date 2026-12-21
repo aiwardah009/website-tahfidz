@@ -1,6 +1,6 @@
-const CACHE_NAME = "tahfidz-cache-v45";
+const CACHE_NAME = "tahfidz-cache-v49";
 const URLS_TO_CACHE = [
-  "index.html", "manifest.json", "css_frontend.css", "icon-192.png", "icon-512.png",
+  "index.html", "manifest.json", "css_frontend.css", "tema-kaca.css", "latar-quran.jpg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
   "dashboard-admin.html", "dashboard-ustadz.html", "dashboard-santri.html",
   "input-setoran.html", "draft-belum-tersinkron.html", "mutabaah.html", "profil-santri.html",
   "laporan.html", "pemberitahuan.html", "pengaturan.html", "kelola-santri.html", "kelola-ustadz.html",

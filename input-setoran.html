@@ -3,12 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SITAS">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F7F2E8">
+<meta name="theme-color" content="#2F7B7E">
 <title>Input Setoran/Ujian</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css_frontend.css">
-<style>#badge-draft{display:none!important}#field-ayat{display:contents}#posisi-terakhir{background:var(--gdl);color:var(--gdt);border-radius:14px;padding:12px 14px;font-size:12px;line-height:1.7}#posisi-terakhir strong{font-weight:800}</style>
+<style>#badge-draft{display:none!important}#field-ayat{display:contents}#posisi-terakhir{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.5;color:var(--ink)}#posisi-terakhir .st-h{display:flex;align-items:center;justify-content:space-between;gap:8px}#posisi-terakhir .st-lbl{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gdt)}#posisi-terakhir .st-main{margin-top:6px;font:700 18px/1.3 var(--serif);color:var(--d)}#posisi-terakhir .st-tgl{margin-top:2px;font-size:12px;color:var(--mut)}#posisi-terakhir .st-cat{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--gdl);color:var(--gdt);font-size:12.5px;line-height:1.5;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#posisi-terakhir .st-cat b{font-style:normal;font-weight:800}#posisi-terakhir .st-lain{margin-top:10px;padding-top:10px;border-top:1px dashed var(--ln);font-size:12px;color:var(--mut);line-height:1.7}#posisi-terakhir .st-lain b{color:var(--ink);font-weight:700}</style>
+<link rel="stylesheet" href="tema-kaca.css">
 </head>
 <body class="halaman-setoran">
 <header class="hero">
@@ -51,6 +57,7 @@
 
     <div id="panel-ujian" class="stack" style="display:none"></div>
     <div id="posisi-terakhir"></div>
+    <div id="peringatan-duplikat" class="peringatan-dup" role="alert" style="display:none"></div>
     <div class="fields">
       <label class="full">Tanggal<input type="date" id="tanggal" required></label>
       <label>Juz<input type="number" id="juz" min="1" max="30"></label>
@@ -75,12 +82,25 @@
     <div class="savebar savebar-setoran"><button type="submit" class="btn">Simpan setoran</button></div>
   </form>
 
+  <section class="card" id="kartu-hari-ini" style="padding:16px">
+    <div class="hr-judul"><div class="title">Setoran &amp; ujian</div><input type="date" id="tgl-riwayat" aria-label="Pilih tanggal"></div>
+    <div class="chips" id="filter-hari-ini" style="margin-top:10px">
+      <button type="button" class="chip on" data-f="">Semua</button>
+      <button type="button" class="chip" data-f="Ziyadah">Ziyadah</button>
+      <button type="button" class="chip" data-f="Murajaah">Murajaah</button>
+      <button type="button" class="chip" data-f="ujian">Ujian</button>
+    </div>
+    <div class="small muted" id="ringkas-hari-ini" style="margin-top:10px"></div>
+    <div id="daftar-hari-ini" class="hr-daftar"></div>
+  </section>
+
   <div class="btn-row no-print"><a class="btn sec sm" href="draft-belum-tersinkron.html">Draft belum tersinkron</a><a class="btn sec sm" id="btn-kembali" href="dashboard-ustadz.html">Kembali</a></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/realtime.js"></script>
 <script>
 const sesi = requireRole(['Ustadz', 'Admin']);
 if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document.getElementById('btn-kembali').href = h; document.getElementById('kembali-atas').href = h; }
@@ -124,23 +144,8 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
             });
         }
 
-        async function ambilPosisiTerakhir() {
-            const id = document.getElementById('id_santri').value;
-            const box = document.getElementById('posisi-terakhir');
-            if (!id) { box.style.display = 'none'; return; }
-
-            if (!navigator.onLine) { box.style.display = 'none'; return; }
-            const { data: z } = await supabaseClient.from('setoran').select('surah, surah_selesai, ayat_mulai, ayat_selesai, tanggal')
-                .eq('id_santri', id).eq('jenis', 'Ziyadah').order('tanggal', { ascending: false }).limit(1);
-            const { data: m } = await supabaseClient.from('setoran').select('surah, surah_selesai, ayat_mulai, ayat_selesai, tanggal')
-                .eq('id_santri', id).eq('jenis', 'Murajaah').order('tanggal', { ascending: false }).limit(1);
-
-            const fmt = (row) => row && row.length > 0
-                ? `${esc(teksRentangAyat(row[0]))} (${esc(row[0].tanggal)})`
-                : 'Belum ada data';
-            box.innerHTML = `<strong>Posisi terakhir:</strong><br>Ziyadah: ${fmt(z)}<br>Murajaah: ${fmt(m)}`;
-            box.style.display = 'block';
-        }
+        // Digantikan oleh renderSetoranTerakhir(): data dari muatRiwayat(), mengikuti jenis yang dipilih.
+        function ambilPosisiTerakhir() { renderSetoranTerakhir(); }
 
         function tampilPesan(teks, jenis) {
             const el = document.getElementById('pesan');
@@ -150,6 +155,7 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
         function ambilAntrian() { return ambilAntrianAkun(sesi); }
         function simpanAntrian(data) { simpanAntrianAkun(sesi, data); }
         function perbaruiBadge() {
+            if (typeof renderDaftarHari === 'function') renderDaftarHari();
             const antrian = ambilAntrian();
             const badge = document.getElementById('badge-draft');
             if (antrian.length > 0) { badge.style.display = 'block'; badge.textContent = antrian.length + ' data menunggu sinkronisasi.'; }
@@ -157,18 +163,7 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
         }
         perbaruiBadge();
 
-        async function simpanKeServer(payload) {
-            // Cek duplikat hanya untuk Ziyadah/Murajaah
-            if (['Ziyadah', 'Murajaah'].includes(payload.jenis)) {
-                const { data: cek, error: errorCek } = await supabaseClient.from('setoran').select('id')
-                    .eq('id_santri', payload.id_santri).eq('jenis', payload.jenis).eq('tanggal', payload.tanggal);
-                if (errorCek) return { sukses: false, alasan: 'error', pesan: errorCek.message };
-                if (cek && cek.length > 0) return { sukses: false, alasan: 'duplicate' };
-            }
-            const { error } = await supabaseClient.from('setoran').insert(payload);
-            if (error && galatDuplikat(error)) return { sukses: false, alasan: 'duplicate' };
-            return error ? { sukses: false, alasan: 'error', pesan: error.message } : { sukses: true };
-        }
+        async function simpanKeServer(payload) { return simpanSetoranKeServer(payload); } // logika bersama ada di js/auth.js
 
         function validasiSetoran(p, setengahJuz) {
             if (!Number.isInteger(p.id_santri)) return 'Pilih santri terlebih dahulu.';
@@ -176,7 +171,12 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
             if (!Number.isInteger(juz) || juz < 1 || juz > 30) return 'Juz harus berupa angka 1 sampai 30.';
             if (!p.tanggal) return 'Tanggal wajib diisi.';
             if (p.tanggal > tanggalLokal()) return 'Tanggal tidak boleh melewati hari ini.';
-            if (['Ziyadah', 'Murajaah'].includes(p.jenis)) {
+            if (p.jenis === 'Ujian Setengah Juz') {
+                // aturan database: surah mulai dan surah selesai wajib diisi
+                if (!p.surah) return 'Surah mulai wajib diisi.';
+                if (!p.surah_selesai) return 'Surah selesai wajib diisi.';
+            } else {
+                // aturan database: surah serta ayat mulai/selesai wajib untuk semua jenis selain Ujian Setengah Juz
                 if (!p.surah) return 'Surah wajib diisi.';
                 const mulai = Number(p.ayat_mulai), selesai = Number(p.ayat_selesai);
                 if (!Number.isInteger(mulai) || !Number.isInteger(selesai) || mulai < 1 || selesai < 1) return 'Ayat mulai dan ayat selesai harus berupa angka minimal 1.';
@@ -211,6 +211,8 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
 
             const galat = validasiSetoran(payload, ujianSetengahJuz);
             if (galat) { tampilPesan(galat, 'gagal'); return; }
+            const dup = deteksiDuplikat(payload.id_santri, payload.jenis, payload.tanggal);
+            if (dup) { tampilPesan(dup.teks, 'gagal'); return; }
 
             if (!navigator.onLine) {
                 const antrian = ambilAntrian(); antrian.push(payload); simpanAntrian(antrian); perbaruiBadge();
@@ -223,14 +225,19 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
                 if (hasil.sukses) {
                     tampilPesan('Data berhasil disimpan.', 'sukses');
                     this.reset();
+                    muatDaftarHari();
                     document.getElementById('tanggal').value = tanggalLokal();
                     document.getElementById('posisi-terakhir').style.display = 'none';
                 } else if (hasil.alasan === 'duplicate') {
                     tampilPesan('Data ditolak: santri ini sudah tercatat untuk jenis dan tanggal yang sama.', 'gagal');
-                } else {
+                } else if (hasil.jaringan) {
+                    // gangguan sementara (jaringan/server): simpan sebagai draft, nanti dikirim otomatis
                     const antrian = ambilAntrian(); antrian.push(payload); simpanAntrian(antrian); perbaruiBadge();
-                    tampilPesan('Data belum terkirim dan disimpan sebagai draft: ' + (hasil.pesan || 'server menolak permintaan.'), 'antrian');
+                    tampilPesan('Data belum terkirim dan disimpan sebagai draft: ' + (hasil.pesan || 'koneksi bermasalah.'), 'antrian');
                     this.reset();
+                } else {
+                    // penolakan server (aturan database/hak akses): jangan dijadikan draft, percuma dicoba ulang
+                    tampilPesan('Data ditolak server: ' + pesanServerRamah(hasil.pesan) + ' Data belum disimpan; perbaiki isian lalu simpan lagi.', 'gagal');
                 }
             } catch (err) {
                 const antrian = ambilAntrian(); antrian.push(payload); simpanAntrian(antrian); perbaruiBadge();
@@ -239,30 +246,15 @@ if (sesi) { const h = 'dashboard-' + sesi.role.toLowerCase() + '.html'; document
             }
         });
 
-        let sedangSinkronAntrian = false;
         async function sinkronAntrian() {
-            if (sedangSinkronAntrian || !navigator.onLine) return;
-            let antrian = ambilAntrian();
-            if (antrian.length === 0) return;
-            sedangSinkronAntrian = true;
-            const sisa = [];
-            try {
-                for (const item of antrian) {
-                    try {
-                        const hasil = await simpanKeServer({
-                            ...item,
-                            surah_selesai: item.surah_selesai || item.surah || null
-                        });
-                        if (!hasil.sukses && hasil.alasan !== 'duplicate') sisa.push(item);
-                    } catch (e) { sisa.push(item); }
-                }
-                gabungSisaAntrian(sesi, antrian.length, sisa); perbaruiBadge();
-            } finally {
-                sedangSinkronAntrian = false;
-            }
+            const hasil = await sinkronAntrianBersama();
+            beritahuHasilSinkron(hasil); perbaruiBadge();
         }
         setInterval(sinkronAntrian, 30000);
         window.addEventListener('online', sinkronAntrian);
+        // setelah draft terkirim (atau koneksi kembali), segarkan riwayat santri yang sedang dipilih
+        window.addEventListener('antrian-tersinkron', function () { const id = document.getElementById('id_santri').value; if (id) muatRiwayat(id); });
+        window.addEventListener('online', function () { const id = document.getElementById('id_santri').value; if (id && RIW_STATUS === 'gagal') muatRiwayat(id); });
         window.addEventListener('visibilitychange', function () {
             if (document.visibilityState === 'visible' && navigator.onLine) sinkronAntrian();
         });
@@ -324,7 +316,7 @@ function kembaliAwal() {
   formEl.style.display = 'none'; document.getElementById('santri-terpilih').style.display = 'none';
   document.getElementById('bagian-cari').style.display = 'block';
   const c = document.getElementById('cari-santri'); c.value = ''; document.getElementById('hasil-cari').style.display = 'none'; document.getElementById('jml-hasil').textContent = '';
-  selSantri.value = ''; document.getElementById('posisi-terakhir').style.display = 'none'; RIW = []; document.getElementById('panel-ujian').style.display = 'none';
+  selSantri.value = ''; document.getElementById('posisi-terakhir').style.display = 'none'; RIW = []; RIW_STATUS = 'kosong'; document.getElementById('panel-ujian').style.display = 'none';
   tandaiPredikat(); 
 }
 function pilihJenis(j) {
@@ -343,14 +335,274 @@ document.getElementById('seg-predikat').addEventListener('click', function (e) {
 formEl.addEventListener('reset', function () { setTimeout(function () { kembaliAwal(); pilihJenis('Ziyadah'); document.getElementById('hero-sub').textContent = 'Cari santri, lalu pilih jenis setoran'; document.getElementById('hero-judul').textContent = 'Catat Setoran'; document.getElementById('hero-eb').textContent = 'Setoran baru'; }, 0); });
 
 // ---- syarat, progres juz, percobaan, dan riwayat untuk jenis ujian (dihitung dari catatan santri; tidak memblokir penyimpanan)
-let RIW = [];
+let RIW = []; let RIW_STATUS = 'kosong';
 const JENIS_UJIAN = ['Ujian Setengah Juz', 'Tasmi', 'Sambung Ayat', 'Tebak Ayat'];
+const KOLOM_RIWAYAT = 'id,id_ustadz,jenis,juz,predikat,tanggal,surah,surah_selesai,ayat_mulai,ayat_selesai,catatan';
 async function muatRiwayat(id) {
-  const { data } = await supabaseClient.from('setoran').select('jenis,juz,predikat,tanggal').eq('id_santri', id);
-  RIW = data || []; segarkanUjian();
+  RIW = []; RIW_STATUS = 'memuat'; renderSetoranTerakhir();
+  const semua = []; let galat = null;
+  for (let dari = 0; ; dari += 1000) {
+    const { data, error } = await supabaseClient.from('setoran').select(KOLOM_RIWAYAT).eq('id_santri', id).order('id', { ascending: true }).range(dari, dari + 999);
+    if (error) { galat = error; break; }
+    semua.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  if (document.getElementById('id_santri').value !== String(id)) return; // santri sudah diganti selama memuat
+  RIW = galat ? [] : semua; RIW_STATUS = galat ? 'gagal' : 'siap';
+  segarkanUjian();
+}
+// ===== Peringatan setoran ganda =====
+// Database hanya mengizinkan satu Ziyadah dan satu Murajaah per santri per tanggal.
+let PETA_USTADZ = new Map();
+async function muatNamaUstadz() {
+  if (PETA_USTADZ.size) return;
+  try {
+    const { data } = await supabaseClient.from('ustadz').select('id,nama');
+    (data || []).forEach(u => PETA_USTADZ.set(String(u.id), u.nama));
+  } catch (e) {}
+}
+function namaSantriDari(id) { const s = SANTRI.find(x => String(x.id) === String(id)); return s ? s.nama : 'Santri ' + id; }
+function tglTeks(t) { return t === tanggalLokal() ? 'hari ini (' + stFmt(t) + ')' : stFmt(t); }
+function lokasiSetoran(r) {
+  const lokasi = r.jenis === 'Ujian Setengah Juz' && r.surah ? r.surah + (r.surah_selesai ? '–' + r.surah_selesai : '') : (r.surah ? teksRentangAyat(r) : '');
+  return [lokasi, r.juz ? 'Juz ' + r.juz : ''].filter(Boolean).join(' · ');
+}
+function deteksiDuplikat(idSantri, jenis, tanggal) {
+  if (!['Ziyadah', 'Murajaah'].includes(jenis) || !idSantri || !tanggal) return null;
+  const nama = namaSantriDari(idSantri);
+  const dariServer = RIW_STATUS === 'siap' ? RIW.find(r => r.jenis === jenis && r.tanggal === tanggal) : null;
+  if (dariServer) {
+    const oleh = PETA_USTADZ.get(String(dariServer.id_ustadz));
+    const rinci = [lokasiSetoran(dariServer), dariServer.predikat, oleh ? 'dicatat oleh ' + oleh : ''].filter(Boolean).join(', ');
+    return {
+      sumber: 'server',
+      teks: jenis + ' atas nama ' + nama + ' sudah dilakukan pada ' + tglTeks(tanggal) + (rinci ? ' (' + rinci + ')' : '') + '. Satu santri hanya bisa punya satu ' + jenis + ' per hari, jadi setoran ini tidak dapat disimpan. Ubah tanggal atau pilih jenis lain.',
+      html: '<b>' + esc(jenis) + ' atas nama ' + esc(nama) + '</b> sudah dilakukan pada <b>' + esc(tglTeks(tanggal)) + '</b>' + (rinci ? ' (' + esc(rinci) + ')' : '') + '.<br>Satu santri hanya bisa punya satu ' + esc(jenis) + ' per hari, jadi setoran ini tidak dapat disimpan. Ubah tanggal atau pilih jenis lain.'
+    };
+  }
+  let draft = null;
+  try { draft = ambilAntrian().find(d => String(d.id_santri) === String(idSantri) && d.jenis === jenis && d.tanggal === tanggal); } catch (e) {}
+  if (draft) {
+    return {
+      sumber: 'draft',
+      teks: 'Sudah ada draft ' + jenis + ' atas nama ' + nama + ' untuk ' + tglTeks(tanggal) + ' yang menunggu dikirim. Satu santri hanya bisa punya satu ' + jenis + ' per hari.',
+      html: 'Sudah ada <b>draft ' + esc(jenis) + ' atas nama ' + esc(nama) + '</b> untuk <b>' + esc(tglTeks(tanggal)) + '</b> yang menunggu dikirim' + (lokasiSetoran(draft) ? ' (' + esc(lokasiSetoran(draft)) + ')' : '') + '.<br>Satu santri hanya bisa punya satu ' + esc(jenis) + ' per hari.'
+    };
+  }
+  return null;
+}
+function perbaruiPeringatanDuplikat() {
+  const kotak = document.getElementById('peringatan-duplikat');
+  const idSantri = document.getElementById('id_santri').value;
+  const jenis = document.getElementById('jenis').value;
+  const tanggal = document.getElementById('tanggal').value;
+  if (!idSantri || !['Ziyadah', 'Murajaah'].includes(jenis)) { kotak.style.display = 'none'; return; }
+  const dup = deteksiDuplikat(idSantri, jenis, tanggal);
+  if (dup) {
+    kotak.className = 'peringatan-dup'; kotak.innerHTML = '<span class="pd-ik">' + ic('warn', 18) + '</span><div>' + dup.html + '</div>'; kotak.style.display = 'flex'; return;
+  }
+  if (RIW_STATUS === 'gagal') {
+    kotak.className = 'peringatan-dup info';
+    kotak.innerHTML = '<span class="pd-ik">' + ic('warn', 18) + '</span><div>Riwayat santri belum dapat diperiksa (offline). Bila santri ini sudah punya ' + esc(jenis) + ' pada tanggal yang sama, draft akan dilewati saat dikirim.</div>';
+    kotak.style.display = 'flex'; return;
+  }
+  kotak.style.display = 'none';
+}
+document.getElementById('tanggal').addEventListener('change', perbaruiPeringatanDuplikat);
+document.getElementById('tanggal').addEventListener('input', perbaruiPeringatanDuplikat);
+
+// ===== Daftar setoran & ujian per tanggal (hari ini secara bawaan) =====
+const PENANDA_JENIS = { 'Ziyadah': ['Z', 'z'], 'Murajaah': ['M', 'm'], 'Ujian Setengah Juz': ['½', 'u'], 'Tasmi': ['T', 'u'], 'Sambung Ayat': ['S', 'u'], 'Tebak Ayat': ['B', 'u'] };
+const LABEL_JENIS = { 'Ujian Setengah Juz': 'Ujian ½ Juz', 'Tasmi': "Tasmi'" };
+let HARI = [], HARI_STATUS = 'memuat', FILTER_HARI = '', permintaanHari = 0;
+async function muatDaftarHari() {
+  const tgl = document.getElementById('tgl-riwayat').value || tanggalLokal();
+  const saya = ++permintaanHari;
+  if (HARI_STATUS !== 'siap') { HARI_STATUS = 'memuat'; renderDaftarHari(); }
+  await muatNamaUstadz();
+  const semua = []; let galat = null;
+  for (let dari = 0; ; dari += 1000) {
+    const { data, error } = await supabaseClient.from('setoran')
+      .select('id,id_santri,id_ustadz,jenis,juz,predikat,tanggal,surah,surah_selesai,ayat_mulai,ayat_selesai,catatan,dibuat_pada')
+      .eq('tanggal', tgl).order('id', { ascending: false }).range(dari, dari + 999);
+    if (error) { galat = error; break; }
+    semua.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  if (saya !== permintaanHari) return;
+  if (galat) { HARI_STATUS = 'gagal'; } else { HARI = semua; HARI_STATUS = 'siap'; }
+  renderDaftarHari();
+}
+// dibuat_pada bertipe TIMESTAMP tanpa zona waktu (disimpan dalam UTC): tambahkan 'Z' agar dibaca sebagai UTC,
+// sehingga jam yang tampil mengikuti zona waktu perangkat (WIB di Indonesia).
+function waktuServer(s) {
+  if (!s) return null;
+  const t = String(s);
+  return new Date(/[zZ]$|[+-]\d{2}:?\d{2}$/.test(t) ? t : t.replace(' ', 'T') + 'Z');
+}
+function jamDari(waktu) {
+  const d = waktuServer(waktu); return (!d || isNaN(d)) ? '' : d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+}
+// Admin: semua setoran. Ustadz: hanya miliknya dan dalam 24 jam sejak dicatat (aturan yang sama dijaga di database).
+function bolehKoreksi(r) {
+  if (sesi.role === 'Admin') return true;
+  if (String(r.id_ustadz) !== String(sesi.ustadzId)) return false;
+  const w = waktuServer(r.dibuat_pada);
+  return !!w && !isNaN(w) && (Date.now() - w.getTime()) < 24 * 3600 * 1000;
+}
+function renderDaftarHari() {
+  const el = document.getElementById('daftar-hari-ini'), ring = document.getElementById('ringkas-hari-ini');
+  if (!el) return;
+  const tgl = document.getElementById('tgl-riwayat').value || tanggalLokal();
+  let draft = [];
+  try { draft = ambilAntrian().filter(d => d.tanggal === tgl); } catch (e) {}
+  const cocok = r => !FILTER_HARI || (FILTER_HARI === 'ujian' ? JENIS_UJIAN.includes(r.jenis) : r.jenis === FILTER_HARI);
+  const baris = [];
+  draft.filter(cocok).reverse().forEach(d => baris.push({ draft: true, r: d }));
+  if (HARI_STATUS === 'siap') HARI.filter(cocok).forEach(r => baris.push({ draft: false, r }));
+
+  const nUjian = HARI.filter(r => JENIS_UJIAN.includes(r.jenis)).length;
+  ring.textContent = HARI_STATUS === 'memuat' ? 'Memuat daftar...' :
+    (HARI_STATUS === 'gagal' ? 'Daftar dari server tidak dapat dimuat' + (draft.length ? '; hanya draft di perangkat yang ditampilkan' : '') + '.' :
+    HARI.length + ' catatan (' + (HARI.length - nUjian) + ' hafalan, ' + nUjian + ' ujian)' + (draft.length ? ' · ' + draft.length + ' draft menunggu dikirim' : '') + ' · ' + (tgl === tanggalLokal() ? 'hari ini' : stFmt(tgl)));
+
+  if (!baris.length) {
+    el.innerHTML = '<div class="hr-kosong">' + (HARI_STATUS === 'memuat' ? 'Memuat...' : HARI_STATUS === 'gagal' ? 'Periksa koneksi internet, lalu buka halaman ini lagi.' : 'Belum ada setoran atau ujian pada tanggal ini.') + '</div>'; return;
+  }
+  el.innerHTML = baris.map(({ draft: adalahDraft, r }) => {
+    const [huruf, kelas] = PENANDA_JENIS[r.jenis] || ['?', 'u'];
+    const oleh = adalahDraft ? '' : (PETA_USTADZ.get(String(r.id_ustadz)) || '');
+    const jam = adalahDraft ? '' : jamDari(r.dibuat_pada);
+    const meta = [jam, oleh ? 'oleh ' + oleh : ''].filter(Boolean).join(' · ');
+    return '<div class="hr-item"><div class="hr-k ' + kelas + '">' + esc(huruf) + '</div><div class="hr-isi"><b>' + esc(namaSantriDari(r.id_santri)) + '</b>'
+      + '<small>' + esc(LABEL_JENIS[r.jenis] || r.jenis) + (lokasiSetoran(r) ? ' · ' + esc(lokasiSetoran(r)) : '') + '</small>'
+      + (meta ? '<small>' + esc(meta) + '</small>' : '')
+      + (r.catatan ? '<small class="hr-cat">“' + esc(r.catatan) + '”</small>' : '')
+      + '</div><div class="hr-aksi">' + (adalahDraft ? '<span class="chip gd">Menunggu dikirim</span>' : '') + '<span class="chip ' + (r.predikat === 'Lulus' ? '' : 'rs') + '">' + esc(r.predikat) + '</span>'
+      + (!adalahDraft && bolehKoreksi(r) ? '<button type="button" class="hr-edit" data-koreksi="' + esc(r.id) + '">Koreksi</button>' : '') + '</div></div>';
+  }).join('');
+}
+// ===== Koreksi dan hapus setoran (tercatat di jejak audit; wajib menyertakan alasan) =====
+const SEMUA_JENIS = ['Ziyadah', 'Murajaah', 'Ujian Setengah Juz', 'Tasmi', 'Sambung Ayat', 'Tebak Ayat'];
+function pesanKoreksi(error, jenis) {
+  const m = String(error.message || '');
+  if (error.code === '23505' || /duplicate key|unik_setoran_harian/.test(m)) return 'Santri tersebut sudah punya ' + jenis + ' pada tanggal itu. Satu santri hanya bisa punya satu Ziyadah/Murajaah per hari.';
+  if (error.code === 'PGRST202' || /could not find the function/i.test(m)) return 'Fitur koreksi belum aktif di database. Jalankan migration_v20_koreksi_data.sql di Supabase.';
+  return pesanServerRamah(m);
+}
+function bukaKoreksi(r) {
+  const opsiSantri = SANTRI.slice().sort((a, b) => a.nama.localeCompare(b.nama)).map(s => '<option value="' + esc(s.id) + '"' + (String(s.id) === String(r.id_santri) ? ' selected' : '') + '>' + esc(s.nama) + ' (' + esc(s.kode) + ')</option>').join('');
+  const adaSantri = SANTRI.some(s => String(s.id) === String(r.id_santri));
+  const opsiJenis = SEMUA_JENIS.map(j => '<option value="' + esc(j) + '"' + (j === r.jenis ? ' selected' : '') + '>' + esc(LABEL_JENIS[j] || j) + '</option>').join('');
+  const v = x => (x === null || x === undefined) ? '' : esc(x);
+  const dlg = tampilDialog(
+    '<form class="dlg-form" id="form-koreksi" novalidate>'
+    + '<h3>Koreksi setoran</h3><p class="small" style="margin-top:4px">Perubahan dan alasannya tercatat di jejak audit.</p>'
+    + '<label>Santri<select id="k-santri">' + (adaSantri ? '' : '<option value="' + esc(r.id_santri) + '" selected>' + esc(namaSantriDari(r.id_santri)) + '</option>') + opsiSantri + '</select></label>'
+    + '<div class="k-dua"><label>Jenis<select id="k-jenis">' + opsiJenis + '</select></label><label>Tanggal<input type="date" id="k-tanggal" value="' + v(r.tanggal) + '" max="' + esc(tanggalLokal()) + '"></label></div>'
+    + '<div class="k-dua"><label>Juz<input type="number" id="k-juz" min="1" max="30" value="' + v(r.juz) + '"></label><label>Surah<input type="text" id="k-surah" value="' + v(r.surah) + '"></label></div>'
+    + '<div class="k-dua"><label>Ayat mulai<input type="number" id="k-ayat-mulai" min="1" value="' + v(r.ayat_mulai) + '"></label><label>Ayat selesai<input type="number" id="k-ayat-selesai" min="1" value="' + v(r.ayat_selesai) + '"></label></div>'
+    + '<label>Surah selesai<input type="text" id="k-surah-selesai" value="' + v(r.surah_selesai) + '"></label>'
+    + '<label>Predikat<select id="k-predikat"><option value="Lulus"' + (r.predikat === 'Lulus' ? ' selected' : '') + '>Lulus</option><option value="Ulang"' + (r.predikat === 'Ulang' ? ' selected' : '') + '>Ulang</option></select></label>'
+    + '<label>Catatan ustadz<textarea id="k-catatan" rows="2">' + v(r.catatan) + '</textarea></label>'
+    + '<label>Alasan koreksi (wajib)<input type="text" id="k-alasan" maxlength="200" placeholder="Misal: salah input predikat"></label>'
+    + '<p class="pesan gagal" id="k-pesan" role="alert" style="display:none"></p>'
+    + '<div class="dlg-act two"><button type="button" class="dlg-batal" data-tutup>Batal</button><button type="submit" class="btn sm" id="k-simpan">Simpan koreksi</button></div>'
+    + '<button type="button" class="k-hapus" id="k-hapus">Hapus setoran ini</button>'
+    + '</form>');
+  dlg.firstElementChild.classList.add('dlg-lebar');
+  const q = id => dlg.querySelector('#' + id);
+  const galat = teks => { const p = q('k-pesan'); p.textContent = teks; p.style.display = teks ? 'block' : 'none'; };
+  const angka = id => q(id).value.trim() === '' ? null : parseInt(q(id).value, 10);
+  const teksAtauNull = id => q(id).value.trim() || null;
+  const selesai = pesan => { dlg.remove(); tampilToast(pesan, 'sukses'); muatDaftarHari(); const id = document.getElementById('id_santri').value; if (id) muatRiwayat(id); };
+
+  q('form-koreksi').addEventListener('submit', async function (e) {
+    e.preventDefault(); galat('');
+    const baru = {
+      id_santri: parseInt(q('k-santri').value, 10), jenis: q('k-jenis').value, tanggal: q('k-tanggal').value,
+      juz: angka('k-juz'), surah: teksAtauNull('k-surah'), surah_selesai: teksAtauNull('k-surah-selesai'),
+      ayat_mulai: angka('k-ayat-mulai'), ayat_selesai: angka('k-ayat-selesai'),
+      predikat: q('k-predikat').value, catatan: teksAtauNull('k-catatan')
+    };
+    const setengah = baru.jenis === 'Ujian Setengah Juz';
+    // surah selesai mengikuti surah bila sebelumnya satu surah dan hanya surah yang diubah
+    if (!setengah && (!baru.surah_selesai || (r.surah_selesai === r.surah && baru.surah_selesai === r.surah_selesai && baru.surah !== r.surah))) baru.surah_selesai = baru.surah;
+    if (setengah) { baru.ayat_mulai = null; baru.ayat_selesai = null; }
+    const alasan = q('k-alasan').value.trim();
+    const salah = validasiSetoran(baru, setengah);
+    if (salah) { galat(salah); return; }
+    const beda = {};
+    Object.keys(baru).forEach(k => { if (String(baru[k] ?? '') !== String(r[k] ?? '')) beda[k] = baru[k]; });
+    if (!Object.keys(beda).length) { galat('Tidak ada perubahan yang perlu disimpan.'); return; }
+    if (!alasan) { galat('Alasan koreksi wajib diisi.'); return; }
+    q('k-simpan').disabled = true; q('k-simpan').textContent = 'Menyimpan...';
+    const { error } = await supabaseClient.rpc('ubah_setoran', { p_id: r.id, p_perubahan: beda, p_alasan: alasan });
+    if (error) { galat(pesanKoreksi(error, baru.jenis)); q('k-simpan').disabled = false; q('k-simpan').textContent = 'Simpan koreksi'; return; }
+    selesai('Koreksi tersimpan.');
+  });
+  q('k-hapus').addEventListener('click', async function () {
+    galat('');
+    const alasan = q('k-alasan').value.trim();
+    if (!alasan) { galat('Isi alasan terlebih dahulu sebelum menghapus.'); q('k-alasan').focus(); return; }
+    if (!confirm('Hapus setoran ' + r.jenis + ' atas nama ' + namaSantriDari(r.id_santri) + ' (' + stFmt(r.tanggal) + ')? Penghapusan tercatat di jejak audit.')) return;
+    q('k-hapus').disabled = true;
+    const { error } = await supabaseClient.rpc('hapus_setoran', { p_id: r.id, p_alasan: alasan });
+    if (error) { galat(pesanKoreksi(error, r.jenis)); q('k-hapus').disabled = false; return; }
+    selesai('Setoran dihapus.');
+  });
+}
+document.getElementById('daftar-hari-ini').addEventListener('click', function (e) {
+  const t = e.target.closest('[data-koreksi]'); if (!t) return;
+  const r = HARI.find(x => String(x.id) === t.dataset.koreksi); if (r) bukaKoreksi(r);
+});
+(function mulaiDaftarHari() {
+  const t = document.getElementById('tgl-riwayat'); t.value = tanggalLokal(); t.max = tanggalLokal();
+  t.addEventListener('change', function () { HARI_STATUS = 'memuat'; muatDaftarHari(); });
+  document.getElementById('filter-hari-ini').addEventListener('click', function (e) {
+    const c = e.target.closest('.chip'); if (!c) return;
+    FILTER_HARI = c.dataset.f; document.querySelectorAll('#filter-hari-ini .chip').forEach(x => x.classList.toggle('on', x === c)); renderDaftarHari();
+  });
+  new MutationObserver(function () { renderDaftarHari(); }).observe(selSantri, { childList: true }); // nama santri tersedia
+  window.addEventListener('antrian-tersinkron', muatDaftarHari);
+  window.addEventListener('online', muatDaftarHari);
+  pantauPerubahan('setoran', muatDaftarHari, 60000);
+  muatDaftarHari();
+  muatNamaUstadz().then(perbaruiPeringatanDuplikat);
+})();
+const BLN_ST = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+function stTgl(t) { const [y, m, d] = String(t).split('-').map(Number); return new Date(y, m - 1, d); }
+function stFmt(t) { const d = stTgl(t); return d.getDate() + ' ' + BLN_ST[d.getMonth()] + ' ' + d.getFullYear(); }
+function stHari(t) {
+  const n = new Date(), a = new Date(n.getFullYear(), n.getMonth(), n.getDate()), h = Math.round((a - stTgl(t)) / 86400000);
+  return h <= 0 ? 'hari ini' : h === 1 ? 'kemarin' : h + ' hari lalu';
+}
+function renderSetoranTerakhir() {
+  const box = document.getElementById('posisi-terakhir');
+  if (!document.getElementById('id_santri').value) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  if (RIW_STATUS === 'memuat') { box.innerHTML = '<div class="st-lbl">Setoran terakhir</div><div class="st-tgl" style="margin-top:6px">Memuat riwayat...</div>'; return; }
+  if (RIW_STATUS === 'gagal') { box.innerHTML = '<div class="st-lbl">Setoran terakhir</div><div class="st-tgl" style="margin-top:6px">Riwayat tidak dapat dimuat. Periksa koneksi internet, lalu pilih santri lagi.</div>'; return; }
+  const j = document.getElementById('jenis').value || 'Ziyadah';
+  const terakhir = jen => RIW.filter(r => r.jenis === jen).sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id - a.id)[0];
+  const baris = r => r ? esc(teksRentangAyat(r)) + (r.juz ? ' · Juz ' + esc(r.juz) : '') + ' (' + esc(stFmt(r.tanggal)) + ')' : 'Belum ada data';
+  const t = terakhir(j);
+  let html = '<div class="st-h"><span class="st-lbl">' + esc(j) + ' terakhir</span>' + (t ? '<span class="chip ' + (t.predikat === 'Lulus' ? '' : 'rs') + '">' + esc(t.predikat) + '</span>' : '') + '</div>';
+  if (t) {
+    html += '<div class="st-main">' + esc(teksRentangAyat(t)) + (t.juz ? ' · Juz ' + esc(t.juz) : '') + '</div>'
+         +  '<div class="st-tgl">' + esc(stFmt(t.tanggal)) + ' · ' + esc(stHari(t.tanggal)) + '</div>';
+    if (t.catatan) html += '<div class="st-cat"><b>Catatan:</b> ' + esc(t.catatan) + '</div>';
+  } else {
+    html += '<div class="st-tgl" style="margin-top:6px">Belum ada setoran ' + esc(j) + ' untuk santri ini.</div>';
+  }
+  const lain = ['Ziyadah', 'Murajaah'].filter(x => x !== j);
+  html += '<div class="st-lain">' + lain.map(x => x + ': <b>' + baris(terakhir(x)) + '</b>').join('<br>') + '</div>';
+  box.innerHTML = html;
 }
 function barisSyarat(ok, teks) { return '<div style="display:flex;align-items:center;gap:10px"><div style="width:24px;height:24px;border-radius:50%;background:' + (ok ? 'var(--pl)' : 'var(--gdl)') + ';color:' + (ok ? 'var(--p)' : 'var(--gdt)') + ';display:flex;align-items:center;justify-content:center;flex:none">' + ic(ok ? 'ok' : 'bell', 14) + '</div><div style="font-size:13px;font-weight:600">' + teks + '</div></div>'; }
 function segarkanUjian() {
+  renderSetoranTerakhir();
+  perbaruiPeringatanDuplikat();
   const j = document.getElementById('jenis').value, panel = document.getElementById('panel-ujian'), ujian = JENIS_UJIAN.includes(j);
   document.getElementById('lbl-percobaan').style.display = ujian ? 'block' : 'none';
   if (!ujian) { panel.style.display = 'none'; return; }
@@ -364,7 +616,7 @@ function segarkanUjian() {
   if (j === 'Ujian Setengah Juz') html += '<div class="card" style="padding:12px 14px"><b>Checkpoint paralel</b><div class="small muted" style="margin-top:2px;line-height:1.5">Tanpa syarat. Berjalan di luar urutan Tasmi\' · Sambung Ayat · Tebak Ayat.</div></div>';
   else {
     const langkah = [['Ziyadah', adaZ > 0], ["Tasmi'", !!t], ['Sambung', !!s], ['Tebak', !!b]], cur = langkah.findIndex(x => !x[1]);
-    html += '<div class="card" style="padding:14px 16px"><div class="title">Progres Juz ' + esc(juz || '—') + '</div><div style="display:flex;margin-top:12px">' + langkah.map((x, i) => { const st = x[1] ? 'done' : i === cur ? 'cur' : 'pend', bg = { done: 'var(--p)', cur: 'var(--gd)', pend: '#EFE7D6' }[st], fg = st === 'pend' ? 'var(--mut)' : '#fff'; return '<div style="flex:1;text-align:center"><div style="width:30px;height:30px;border-radius:50%;background:' + bg + ';color:' + fg + ';margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">' + (st === 'done' ? ic('ok', 15) : i + 1) + '</div><div style="font-size:11px;margin-top:5px;font-weight:' + (st === 'cur' ? 800 : 600) + ';color:' + (st === 'pend' ? 'var(--mut)' : 'var(--ink)') + '">' + x[0] + '</div></div>'; }).join('') + '</div></div>';
+    html += '<div class="card" style="padding:14px 16px"><div class="title">Progres Juz ' + esc(juz || '—') + '</div><div style="display:flex;margin-top:12px">' + langkah.map((x, i) => { const st = x[1] ? 'done' : i === cur ? 'cur' : 'pend', bg = { done: 'var(--p)', cur: 'var(--gd)', pend: '#CFE0DF' }[st], fg = st === 'pend' ? 'var(--mut)' : '#fff'; return '<div style="flex:1;text-align:center"><div style="width:30px;height:30px;border-radius:50%;background:' + bg + ';color:' + fg + ';margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">' + (st === 'done' ? ic('ok', 15) : i + 1) + '</div><div style="font-size:11px;margin-top:5px;font-weight:' + (st === 'cur' ? 800 : 600) + ';color:' + (st === 'pend' ? 'var(--mut)' : 'var(--ink)') + '">' + x[0] + '</div></div>'; }).join('') + '</div></div>';
     let syarat = '';
     if (j === 'Tasmi') syarat = barisSyarat(adaZ > 0, adaZ > 0 ? 'Ziyadah Juz ' + esc(juz) + ' tercatat (' + adaZ + ' setoran)' : 'Belum ada catatan Ziyadah Juz ' + esc(juz || '—'));
     else {

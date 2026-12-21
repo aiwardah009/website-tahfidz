@@ -3,18 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SITAS">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F7F2E8">
+<meta name="theme-color" content="#2F7B7E">
 <title>Draft Belum Tersinkron</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css_frontend.css">
 <style>#status-sinkron-draft{display:none}</style>
+<link rel="stylesheet" href="tema-kaca.css">
 </head>
 <body>
 <header class="hero" data-sky><div class="hero-in"><div class="eyebrow">Offline</div><h1>Draft Belum Tersinkron</h1><div class="hero-sub" id="hero-sub">Data yang menunggu dikirim ke server</div></div></header>
 <main class="wrap">
   <p class="pesan" id="status-sinkron-draft" role="status" aria-live="polite"></p>
   <div id="daftar-draft" class="stack"></div>
+  <div id="draft-dilewati" class="stack"></div>
   <button class="btn" id="btn-sinkron">Coba Sinkron Sekarang</button>
   <a class="btn sec sm no-print" href="input-setoran.html">Kembali ke Catat Setoran</a>
 </main>
@@ -30,6 +37,19 @@
         hiasHalaman();
 
         let sedangSinkron = false;
+        function tampilkanDilewati() {
+            const el = document.getElementById('draft-dilewati');
+            const daftar = bacaDraftDilewati(sesi);
+            if (!daftar.length) { el.innerHTML = ''; return; }
+            const nama = new Map();
+            try { JSON.parse(localStorage.getItem('daftar_santri_cache') || '[]').forEach(s => nama.set(String(s.id), s.nama)); } catch (e) {}
+            el.innerHTML = '<div class="card" style="padding:14px 16px"><div class="title">Draft yang dilewati</div>'
+                + '<div class="small muted" style="margin-top:2px;line-height:1.5">Tidak dikirim karena santri tersebut sudah punya setoran Ziyadah/Murajaah pada tanggal yang sama di server.</div>'
+                + daftar.slice().reverse().map(i => '<div style="padding:10px 0;border-top:1px solid var(--ln);margin-top:8px"><b>' + esc(nama.get(String(i.id_santri)) || 'Santri ' + i.id_santri) + '</b> · ' + esc(i.jenis)
+                    + '<div class="small muted">' + esc(i.surah ? teksRentangAyat(i) : '') + ' · ' + esc(i.tanggal) + '</div></div>').join('')
+                + '<button type="button" class="btn sec sm" id="bersihkan-dilewati" style="margin-top:6px">Bersihkan daftar ini</button></div>';
+            document.getElementById('bersihkan-dilewati').addEventListener('click', function () { hapusDraftDilewati(sesi); tampilkanDilewati(); });
+        }
         function ambilDraft() {
             return ambilAntrianAkun(sesi);
         }
@@ -49,14 +69,42 @@
                 tampilStatusSinkron('Draft tidak dapat dibaca: ' + error.message, 'gagal');
                 return;
             }
+            if (antrian.some(d => !d._id)) { try { simpanAntrianAkun(sesi, antrian); } catch (e) {} } // beri nomor pengenal pada draft lama
             if (antrian.length === 0) { el.innerHTML = '<div class="empty card">Tidak ada draft.</div>'; return; }
-            el.innerHTML = antrian.map(item => `
-                <div class="card" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(item.jenis)}</b><span class="chip ${item.predikat === 'Lulus' ? '' : 'rs'}">${esc(item.predikat)}</span></div>
-                <div class="muted small" style="margin-top:4px">${esc(item.surah ? (item.jenis === 'Ujian Setengah Juz' && item.surah_selesai ? item.surah + '–' + item.surah_selesai : teksRentangAyat(item)) : '(juz ' + item.juz + ')')} · ${esc(item.tanggal)}</div></div>
-            `).join('');
+            const nama = new Map();
+            try { JSON.parse(localStorage.getItem('daftar_santri_cache') || '[]').forEach(s => nama.set(String(s.id), s.nama)); } catch (e) {}
+            el.innerHTML = antrian.map(item => {
+                const lokasi = item.surah ? (item.jenis === 'Ujian Setengah Juz' && item.surah_selesai ? item.surah + '–' + item.surah_selesai : teksRentangAyat(item)) : '(juz ' + item.juz + ')';
+                const ditahan = (item._percobaan || 0) >= BATAS_PERCOBAAN_DRAFT;
+                const galat = item._galat
+                    ? '<div class="small" style="margin-top:8px;color:var(--rs);line-height:1.5">'
+                        + (ditahan ? '<b>Ditahan</b> setelah ' + item._percobaan + ' kali ditolak server. ' : (item._percobaan ? 'Ditolak server (' + item._percobaan + ' kali). ' : 'Belum terkirim. '))
+                        + esc(pesanServerRamah(item._galat)) + '</div>'
+                    : '';
+                return '<div class="card" style="padding:14px 16px">'
+                    + '<div style="display:flex;justify-content:space-between;align-items:center"><b>' + esc(item.jenis) + '</b><span class="chip ' + (item.predikat === 'Lulus' ? '' : 'rs') + '">' + esc(item.predikat) + '</span></div>'
+                    + '<div style="margin-top:4px;font-weight:600">' + esc(nama.get(String(item.id_santri)) || 'Santri ' + item.id_santri) + '</div>'
+                    + '<div class="muted small" style="margin-top:2px">' + esc(lokasi) + ' · ' + esc(item.tanggal) + '</div>'
+                    + galat
+                    + '<button type="button" class="btn sec sm" data-buang="' + esc(item._id || '') + '" style="margin-top:10px">Buang draft ini</button></div>';
+            }).join('');
         }
+        document.getElementById('daftar-draft').addEventListener('click', function (e) {
+            const tombol = e.target.closest('[data-buang]'); if (!tombol) return;
+            const id = tombol.dataset.buang;
+            const dlg = tampilDialog('<div class="dlg-ic">' + ic('warn', 30) + '</div><h3>Buang draft ini?</h3><p>Data ini belum tersimpan di server. Setelah dibuang, data tidak bisa dikembalikan.</p>'
+                + '<div class="dlg-act two"><button type="button" class="dlg-batal" data-tutup>Batal</button><button type="button" class="dlg-keluar" id="dlg-buang-draft">Buang</button></div>');
+            dlg.querySelector('#dlg-buang-draft').addEventListener('click', function () {
+                dlg.remove();
+                let berhasil = false;
+                try { berhasil = buangDraftAkun(sesi, id); } catch (err) {}
+                if (!berhasil) { tampilStatusSinkron('Sinkron sedang berjalan. Coba buang lagi sebentar lagi.', 'antrian'); return; }
+                tampilkanDraft(); tampilStatusSinkron('Draft dibuang.', 'sukses');
+            });
+        });
 
-        async function sinkronManual() {
+        // paksa = true hanya dari tombol; pembukaan halaman dan kembalinya koneksi tidak memaksa coba ulang draft yang ditahan
+        async function sinkronManual(paksa = false) {
             if (sedangSinkron) return;
             if (!navigator.onLine) {
                 tampilStatusSinkron('Tidak ada koneksi internet. Draft tetap tersimpan di perangkat.', 'antrian');
@@ -84,56 +132,31 @@
                 tampilkanDraft();
                 return;
             }
-            const sisa = [];
-            let terkirim = 0, duplikat = 0, kegagalan = '';
-            for (const item of antrian) {
-                try {
-                    if (['Ziyadah', 'Murajaah'].includes(item.jenis)) {
-                        const { data: cek, error: errorCek } = await supabaseClient.from('setoran').select('id')
-                            .eq('id_santri', item.id_santri).eq('jenis', item.jenis).eq('tanggal', item.tanggal);
-                        if (errorCek) throw errorCek;
-                        if (cek && cek.length > 0) {
-                            duplikat++;
-                            continue;
-                        }
-                    }
-                    const { error } = await supabaseClient.from('setoran').insert({
-                        ...item,
-                        surah_selesai: item.surah_selesai || item.surah || null
-                    });
-                    if (error && galatDuplikat(error)) {
-                        duplikat++;
-                    } else if (error) {
-                        kegagalan = error.message;
-                        sisa.push(item);
-                    } else {
-                        terkirim++;
-                    }
-                } catch (error) {
-                    sisa.push(item);
-                    kegagalan = error.message || 'Terjadi kesalahan saat menghubungi server.';
-                }
-            }
-            gabungSisaAntrian(sesi, antrian.length, sisa);
-            tampilkanDraft();
-            if (kegagalan) {
-                tampilStatusSinkron('Sebagian draft belum terkirim (' + sisa.length + ' tersisa): ' + kegagalan, 'gagal');
+            const h = await sinkronAntrianBersama({ paksa });
+            tampilkanDraft(); tampilkanDilewati();
+            if (h.dilewati) {
+                if (paksa) tampilStatusSinkron('Sinkron sedang berjalan di latar belakang. Coba lagi sebentar.', 'antrian');
+            } else if (h.galat) {
+                tampilStatusSinkron((h.sisa ? 'Sebagian draft belum terkirim (' + h.sisa + ' tersisa): ' : '') + h.galat, 'gagal');
+            } else if (h.ditahan && !h.terkirim && !h.duplikat) {
+                tampilStatusSinkron(h.ditahan + ' draft ditahan karena berulang kali ditolak server. Periksa alasannya di bawah, lalu buang atau perbaiki datanya. Tombol Coba Sinkron Sekarang mencobanya lagi.', 'antrian');
             } else {
-                const ringkasan = terkirim + ' draft berhasil disinkronkan' + (duplikat ? ', ' + duplikat + ' duplikat dilewati' : '') + '.';
-                tampilStatusSinkron(ringkasan, 'sukses');
+                tampilStatusSinkron(h.terkirim + ' draft berhasil disinkronkan' + (h.duplikat ? ', ' + h.duplikat + ' dilewati karena sudah ada setoran yang sama di server (lihat daftar di bawah)' : '') + '.', h.duplikat ? 'antrian' : 'sukses');
             }
             tombol.disabled = false;
             tombol.innerHTML = '<span>' + ic('sync') + '</span>Coba Sinkron Sekarang';
             sedangSinkron = false;
         }
 
-        document.getElementById('btn-sinkron').addEventListener('click', sinkronManual);
-        window.addEventListener('online', sinkronManual);
+        document.getElementById('btn-sinkron').addEventListener('click', function () { sinkronManual(true); });
+        window.addEventListener('online', function () { sinkronManual(false); });
         window.addEventListener('offline', () => tampilStatusSinkron('Koneksi terputus. Draft tetap tersimpan di perangkat.', 'antrian'));
         tampilkanDraft();
+        tampilkanDilewati();
+        window.addEventListener('antrian-tersinkron', function () { tampilkanDraft(); tampilkanDilewati(); });
         if (navigator.onLine) {
             try {
-                if (ambilDraft().length > 0) sinkronManual();
+                if (ambilDraft().length > 0) sinkronManual(false);
             } catch (error) {
                 tampilStatusSinkron('Draft tidak dapat dibaca: ' + error.message, 'gagal');
             }

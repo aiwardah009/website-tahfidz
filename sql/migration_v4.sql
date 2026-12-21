@@ -1,6 +1,8 @@
 -- MIGRATION V4 - tidak menghapus data/tabel lama
 BEGIN;
 
+-- CATATAN: pembatasan 4 jenis di file ini DIGANTIKAN oleh migration_v18_enam_jenis_kegiatan.sql
+-- (aplikasi memakai 6 jenis: Sambung Ayat dan Tebak Ayat berdiri sendiri).
 -- Satukan kategori Sambung Ayat dan Tebak Ayat menjadi Tasmi.
 UPDATE setoran SET jenis = 'Tasmi' WHERE jenis IN ('Sambung Ayat', 'Tebak Ayat');
 

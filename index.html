@@ -3,25 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SITAS">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#12382C">
+<meta name="theme-color" content="#2F7B7E">
 <title>Login - SITAS</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css_frontend.css">
+<link rel="stylesheet" href="tema-kaca.css">
 </head>
 <body class="no-nav">
 <main class="lg">
   <div class="lg-scene" aria-hidden="true">
     <svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
-      <defs><linearGradient id="lgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E8CC"/><stop offset="1" stop-color="#FBF6E8"/></linearGradient></defs>
+      <defs><linearGradient id="lgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1E6BE"/><stop offset="1" stop-color="#FBF6E8"/></linearGradient></defs>
       <rect width="400" height="230" fill="url(#lgSky)"/>
-      <circle cx="318" cy="52" r="26" fill="#EBCB83" opacity=".55"/>
+      <circle cx="318" cy="52" r="26" fill="#E6D49A" opacity=".55"/>
       <path d="M0 170 C70 140 130 150 200 165 C270 150 340 140 400 168 V230 H0Z" fill="#D9E3D2"/>
-      <g fill="#1D4D3E"><path d="M158 150 a42 42 0 0 1 84 0z"/><rect x="199" y="96" width="2" height="12"/></g>
-      <path d="M200 84 a5 5 0 1 0 3 8 a4 4 0 1 1 -3 -8z" fill="#B8862B"/>
+      <g fill="#0B5A5E"><path d="M158 150 a42 42 0 0 1 84 0z"/><rect x="199" y="96" width="2" height="12"/></g>
+      <path d="M200 84 a5 5 0 1 0 3 8 a4 4 0 1 1 -3 -8z" fill="#C9A44C"/>
       <rect x="150" y="150" width="100" height="42" fill="#FFFDF8"/>
-      <g fill="#1D4D3E"><path d="M168 192v-18a8 8 0 0 1 16 0v18z"/><path d="M192 192v-22a8 8 0 0 1 16 0v22z"/><path d="M216 192v-18a8 8 0 0 1 16 0v18z"/></g>
-      <g><rect x="120" y="108" width="12" height="84" fill="#FFFDF8"/><path d="M120 108 l6 -18 l6 18z" fill="#1D4D3E"/><rect x="268" y="108" width="12" height="84" fill="#FFFDF8"/><path d="M268 108 l6 -18 l6 18z" fill="#1D4D3E"/><circle cx="126" cy="88" r="2" fill="#B8862B"/><circle cx="274" cy="88" r="2" fill="#B8862B"/></g>
+      <g fill="#0B5A5E"><path d="M168 192v-18a8 8 0 0 1 16 0v18z"/><path d="M192 192v-22a8 8 0 0 1 16 0v22z"/><path d="M216 192v-18a8 8 0 0 1 16 0v18z"/></g>
+      <g><rect x="120" y="108" width="12" height="84" fill="#FFFDF8"/><path d="M120 108 l6 -18 l6 18z" fill="#0B5A5E"/><rect x="268" y="108" width="12" height="84" fill="#FFFDF8"/><path d="M268 108 l6 -18 l6 18z" fill="#0B5A5E"/><circle cx="126" cy="88" r="2" fill="#C9A44C"/><circle cx="274" cy="88" r="2" fill="#C9A44C"/></g>
       <path d="M0 192 H400 V230 H0Z" fill="#C7D6BF"/>
       <g fill="#7FA283"><circle cx="40" cy="178" r="16"/><circle cx="62" cy="184" r="12"/><circle cx="352" cy="178" r="16"/><circle cx="332" cy="185" r="11"/></g>
     </svg>
@@ -29,9 +35,8 @@
   </div>
   <div class="lg-body">
     <div class="lg-brand">
-      <div class="lg-emblem"><img src="icon-192.png" alt="Logo SITAS"></div>
-      <h1>SITAS</h1>
-      <p>Pondok Pesantren Darussalam Cigunder</p>
+      <div class="lg-emblem"><img src="icon-512.png" alt="SITAS - LTQ Darussalam"></div>
+      <h1 class="sr-only">SITAS</h1>
     </div>
     <h2>Assalamu'alaikum</h2>
     <p class="lg-sub">Silakan login untuk melanjutkan</p>
@@ -47,7 +52,7 @@
       </label>
       <button type="submit" class="btn lg-btn" id="btn-masuk"><span data-ic="arrow" data-s="20"></span>Login</button>
     </form>
-    <button type="button" class="lg-lupa" id="btn-lupa">Lupa password?</button>
+    <button type="button" class="lg-lupa" id="btn-lupa">Lupa username atau password?</button>
     <p class="lg-note">Login pertama memerlukan internet. Setelah itu sesi berlaku 14 hari di perangkat ini.</p>
     <div class="lg-quote">
       <span class="lg-orn"></span>
@@ -78,14 +83,14 @@
             }
             const angka = kontak ? nomorWa(kontak.wa_admin) : '';
             const user = document.getElementById('username').value.trim();
-            const pesan = "Assalamu'alaikum, saya lupa password akun SITAS." + (user ? ' Username saya: ' + user + '.' : '') + ' Mohon bantuan untuk mengatur ulang kata sandi. Terima kasih.';
+            const pesan = "Assalamu'alaikum, saya lupa username atau password akun SITAS." + (user ? ' Username yang saya ingat: ' + user + '.' : '') + ' Nama lengkap saya: ______ (isi nama, dan kelas bila santri). Mohon bantuan untuk melihat username dan mengatur ulang kata sandi. Terima kasih.';
             const aksi = angka
                 ? '<a class="btn dlg-ok" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + angka + '?text=' + encodeURIComponent(pesan) + '" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Hubungi Admin via WhatsApp</a>'
                 : '<button class="btn dlg-ok" data-tutup>Mengerti</button>';
             const info = angka
-                ? 'Chat Admin pesantren lewat WhatsApp untuk mengatur ulang kata sandi Anda.'
+                ? 'Chat Admin pesantren lewat WhatsApp. Sebutkan nama lengkap Anda: Admin dapat melihat username Anda dan mengatur ulang kata sandi.'
                 : (navigator.onLine ? 'Nomor WhatsApp admin belum diatur. Hubungi Admin pesantren secara langsung.' : 'Sambungkan internet untuk melihat kontak admin, atau hubungi Admin pesantren secara langsung.');
-            tampilDialog('<div class="dlg-ic">' + ic('lock', 30) + '</div><h3>Lupa password?</h3><p>' + info + '</p><div class="dlg-act">' + aksi + '</div>');
+            tampilDialog('<div class="dlg-ic">' + ic('lock', 30) + '</div><h3>Lupa username atau password?</h3><p>' + info + '</p><div class="dlg-act">' + aksi + '</div>');
         });
         document.getElementById('lihat-sandi').addEventListener('click', function () {
             const input = document.getElementById('password');

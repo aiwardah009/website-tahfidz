@@ -3,11 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SITAS">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F7F2E8">
+<meta name="theme-color" content="#2F7B7E">
 <title>Mutabaah</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css_frontend.css">
+<link rel="stylesheet" href="tema-kaca.css">
 </head>
 <body>
 <header class="hero" data-sky>
@@ -33,7 +39,7 @@ const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 let SEMUA = [], aktif = null, tab = 'Ziyadah', bulan = null;
 
 async function kueri(saring) {
-    const { data, error } = await saring(supabaseClient.from('setoran').select('*'));
+    const { data, error } = await ambilSemuaBaris(() => saring(supabaseClient.from('setoran').select('*')));
     if (error) throw new Error(error.message);
     return (data || []).filter(hanyaMutabaah);
 }
@@ -82,7 +88,7 @@ async function muatMutabaah() {
         document.getElementById('hero-sub').textContent = sesi.nama;
         const data = await kueri(q => q.eq('id_santri', sesi.id).order('tanggal', { ascending: false }));
         SEMUA = data.map(r => ({ ...r, ayat_selesai: r.ayat_selesai ?? r.ayat_akhir, santri: { nama: sesi.nama, kode: '' } }));
-        const hu = await supabaseClient.from('setoran').select('*').eq('id_santri', sesi.id).in('jenis', JENIS_UJIAN).order('tanggal', { ascending: false });
+        const hu = await ambilSemuaBaris(() => supabaseClient.from('setoran').select('*').eq('id_santri', sesi.id).in('jenis', JENIS_UJIAN).order('tanggal', { ascending: false }));
         UJIAN_GAGAL = !!hu.error; UJIAN = hu.data || [];
         aktif = 'saya'; tampilBuku();
     } else {
@@ -152,6 +158,17 @@ muatMutabaah().catch(error => {
     document.getElementById('isi').innerHTML = '<div class="pesan gagal" style="display:block">Gagal memuat buku Mutabaah: ' + esc(error.message) + '</div>';
 });
 if (sesi.role !== 'Santri') muatTanda().then(t => { TANDA = petaTanda(t.daftar); if (aktif === null) tampilDaftar(); }).catch(() => {});
+// Muat ulang otomatis (tanpa mengeluarkan pengguna dari buku yang sedang dibuka)
+async function segarkanMutabaah() {
+    const sebelum = aktif, tabSebelum = tab, bulanSebelum = bulan;
+    try {
+        await muatMutabaah();
+        if (sebelum && sebelum !== 'saya') { aktif = sebelum; tab = tabSebelum; bulan = bulanSebelum; tampilBuku(); }
+    } catch (e) { /* biarkan tampilan lama */ }
+}
+window.addEventListener('antrian-tersinkron', segarkanMutabaah);
+window.addEventListener('online', segarkanMutabaah);
+pantauPerubahan('setoran', segarkanMutabaah, 60000);
 </script>
 </body>
 </html>

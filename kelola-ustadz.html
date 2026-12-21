@@ -3,11 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SITAS">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F7F2E8">
+<meta name="theme-color" content="#2F7B7E">
 <title>Kelola Ustadz</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css_frontend.css">
+<link rel="stylesheet" href="tema-kaca.css">
 </head>
 <body>
 <header class="hero" data-sky><div class="hero-in"><div class="eyebrow">Admin</div><h1>Akun Ustadz</h1><div class="hero-sub" id="hero-sub">Kelola akun Ustadz/Ustadzah</div></div></header>
@@ -53,7 +59,7 @@
             daftar.innerHTML = (data.accounts || []).map(u => {
                 const profil = Array.isArray(u.app_profiles) ? u.app_profiles[0] : u.app_profiles;
                 const aktif = profil && profil.is_active;
-                return `<div class="lrow"><div class="av">${esc(inisial(u.nama))}</div><div><b>${esc(u.nama)}</b><small>${esc(u.username)} · ${aktif ? 'Aktif' : profil ? 'Nonaktif' : 'Belum login'}</small></div><span class="chip ${u.level === 'Admin' ? 'gd' : ''}">${esc(u.level)}</span><button type="button" class="hapus" style="background:none;border:0;padding:0;font:inherit" data-reset="${Number(u.id)}">Reset</button>${aktif ? `<button type="button" class="hapus" style="background:none;border:0;padding:0;font:inherit" data-disable="${Number(u.id)}">Nonaktifkan</button>` : ''}</div>`;
+                return `<div class="lrow"><div class="av">${esc(inisial(u.nama))}</div><div><b>${esc(u.nama)}</b><small>${esc(u.username)} · ${aktif ? 'Aktif' : profil ? 'Nonaktif' : 'Belum login'}</small></div><span class="chip ${u.level === 'Admin' ? 'gd' : ''}">${esc(u.level)}</span><button type="button" class="hapus" style="background:none;border:0;padding:0;font:inherit" data-reset="${Number(u.id)}">Reset</button>${aktif ? `<button type="button" class="hapus" style="background:none;border:0;padding:0;font:inherit" data-disable="${Number(u.id)}">Nonaktifkan</button>` : (profil ? `<button type="button" class="hapus" style="background:none;border:0;padding:0;font:inherit" data-enable="${Number(u.id)}">Aktifkan</button>` : '')}</div>`;
             }).join('') || '<div class="empty">Belum ada akun.</div>';
         }
 
@@ -68,6 +74,19 @@
                 return;
             }
             tampilPesan('Akun berhasil dinonaktifkan.', 'sukses');
+            await muatDaftarUstadz();
+        }
+
+        async function aktifkanKembali(id) {
+            if (!confirm('Aktifkan kembali akun ini? Pemilik akun dapat login lagi dengan password terakhirnya.')) return;
+            const { data, error } = await supabaseClient.functions.invoke('manage-accounts', {
+                body: { action: 'enable-ustadz', id }
+            });
+            if (error || !data || data.error) {
+                tampilPesan('Gagal mengaktifkan akun: ' + (data && data.error ? data.error : error && error.message ? error.message : 'Respons server kosong.'), 'gagal');
+                return;
+            }
+            tampilPesan('Akun berhasil diaktifkan kembali.', 'sukses');
             await muatDaftarUstadz();
         }
 
@@ -91,8 +110,10 @@
         document.getElementById('tabel-ustadz').addEventListener('click', e => {
             const reset = e.target.closest('[data-reset]');
             const disable = e.target.closest('[data-disable]');
+            const enable = e.target.closest('[data-enable]');
             if (reset) resetPassword(Number(reset.dataset.reset));
             else if (disable) nonaktifkan(Number(disable.dataset.disable));
+            else if (enable) aktifkanKembali(Number(enable.dataset.enable));
         });
 
         document.getElementById('form-tambah').addEventListener('submit', async function (e) {

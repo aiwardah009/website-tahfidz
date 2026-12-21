@@ -49,7 +49,7 @@ async function cetakLaporanDenganLogo() {
 function inisial(nama) { const p = String(nama || '?').trim().split(/\s+/); return (p[0][0] + (p.length > 1 ? p[p.length-1][0] : '')).toUpperCase(); }
 const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 function tglPanjang(d) { return new Intl.DateTimeFormat('id-ID', { weekday:'long', day:'numeric', month:'short', year:'numeric' }).format(d || new Date()); }
-const SKYLINE = '<svg class="sky" viewBox="0 0 330 100" width="330" height="100" aria-hidden="true"><g fill="rgba(255,255,255,.14)"><rect x="10" y="58" width="58" height="42" rx="3"/><rect x="262" y="64" width="58" height="36" rx="3"/><path d="M118 100V66a47 47 0 0 1 94 0v34z"/><rect x="161" y="8" width="8" height="14" rx="2"/><rect x="84" y="28" width="10" height="72"/><path d="M82 28l7-15 7 15z"/><rect x="236" y="28" width="10" height="72"/><path d="M234 28l7-15 7 15z"/><rect x="100" y="86" width="130" height="14"/></g><g fill="rgba(255,255,255,.26)"><rect x="150" y="76" width="30" height="24" rx="15"/><rect x="24" y="70" width="8" height="12" rx="2"/><rect x="42" y="70" width="8" height="12" rx="2"/><rect x="276" y="74" width="8" height="12" rx="2"/><rect x="296" y="74" width="8" height="12" rx="2"/></g><circle cx="165" cy="5" r="4" fill="#EBCB83"/></svg>';
+const SKYLINE = '<svg class="sky" viewBox="0 0 330 100" width="330" height="100" aria-hidden="true"><g fill="rgba(255,255,255,.14)"><rect x="10" y="58" width="58" height="42" rx="3"/><rect x="262" y="64" width="58" height="36" rx="3"/><path d="M118 100V66a47 47 0 0 1 94 0v34z"/><rect x="161" y="8" width="8" height="14" rx="2"/><rect x="84" y="28" width="10" height="72"/><path d="M82 28l7-15 7 15z"/><rect x="236" y="28" width="10" height="72"/><path d="M234 28l7-15 7 15z"/><rect x="100" y="86" width="130" height="14"/></g><g fill="rgba(255,255,255,.26)"><rect x="150" y="76" width="30" height="24" rx="15"/><rect x="24" y="70" width="8" height="12" rx="2"/><rect x="42" y="70" width="8" height="12" rx="2"/><rect x="276" y="74" width="8" height="12" rx="2"/><rect x="296" y="74" width="8" height="12" rx="2"/></g><circle cx="165" cy="5" r="4" fill="#E6D49A"/></svg>';
 const MENU = {
   Admin:[['dashboard-admin.html','home','Beranda'],['kelola-santri.html','users','Santri'],['input-setoran.html','plus','Catat','fab'],['laporan.html','chart','Laporan'],['pemberitahuan.html','bell','Notifikasi']],
   Ustadz:[['dashboard-ustadz.html','home','Beranda'],['mutabaah.html','book','Mutabaah'],['input-setoran.html','plus','Catat','fab'],['laporan.html','chart','Laporan'],['pemberitahuan.html','bell','Notifikasi']],
@@ -66,7 +66,7 @@ function renderNav(aktif) {
       ? '<span class="nav-badge" id="badge-pemberitahuan" role="status" aria-live="polite"></span>'
       : '';
     const kelas = (m[0] === aktif ? 'on' : '') + (m[3] === 'fab' ? ' fab-item' : '');
-    return '<a href="'+m[0]+'" class="'+kelas.trim()+'"'+(m[0] === aktif ? ' aria-current="page"' : '')+'><span class="pill">'+ic(m[1], m[3] === 'fab' ? 26 : 22)+badge+'</span>'+m[2]+'</a>';
+    return '<a href="'+m[0]+'" class="'+kelas.trim()+'" aria-label="'+m[2]+'"'+(m[0] === aktif ? ' aria-current="page"' : '')+'><span class="pill">'+ic(m[1], m[3] === 'fab' ? 26 : 22)+badge+'</span><span class="lbl">'+m[2]+'</span></a>';
   }).join('');
   if (s.role === 'Santri') perbaruiBadgePemberitahuan(s);
 }
@@ -102,7 +102,9 @@ async function perbaruiBadgePemberitahuan(sesi) {
     terakhirDilihat = null;
   }
   let query = supabaseClient.from('pemberitahuan').select('id', { count: 'exact', head: true });
-  if (terakhirDilihat) query = query.gt('dibuat_pada', terakhirDilihat);
+  // dibuat_pada di database berketelitian mikrodetik, sedangkan cap waktu di perangkat dibulatkan ke milidetik.
+  // Tanpa tambahan 1 ms, pemberitahuan terbaru selalu dianggap belum dilihat (badge macet di 1).
+  if (terakhirDilihat) query = query.gt('dibuat_pada', new Date(Date.parse(terakhirDilihat) + 1).toISOString());
   const { count, error } = await query;
   if (permintaan !== permintaanBadgePemberitahuan) return;
 
@@ -125,16 +127,18 @@ async function perbaruiBadgePemberitahuan(sesi) {
   if (dot) dot.hidden = belumDilihat === 0;
 }
 function hiasHalaman() {
+  // gerak masuk halaman hanya sekali; dilepas agar pembaruan data tidak mengulang animasi
+  document.body.classList.add('masuk'); setTimeout(() => document.body.classList.remove('masuk'), 1300);
   document.querySelectorAll('[data-sky]').forEach(e => e.insertAdjacentHTML('afterbegin', SKYLINE));
-  document.querySelectorAll('[data-logo]').forEach(e => e.outerHTML = '<div class="logo-mark" aria-hidden="true">TD</div>');
+  document.querySelectorAll('[data-logo]').forEach(e => e.outerHTML = '<div class="logo-mark" aria-hidden="true"><img src="icon-192.png" alt=""></div>');
   document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic, +e.dataset.s || 18) + e.innerHTML);
   profilHeader();
-  if (document.getElementById('nav')) { tampilSplash(); tawarkanPasang(); }
+  if (document.getElementById('nav')) { tampilSplash(); tawarkanPasang(); mulaiSinkronLatarBelakang(); }
 }
 
 // ===== Lambang aplikasi =====
 function logoSvg(s) {
-  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c10 8 20 13 20 28 0 11-9 20-20 20S12 43 12 32C12 17 22 12 32 4z" fill="#1D4D3E"/><path d="M32 4l1.6 5h-3.2z" fill="#EBCB83"/><path d="M19 33c4.5-2.3 9-2.3 13 .9 4-3.2 8.5-3.2 13-.9v13c-4.500-2.300-9-2.300-13 .9-4-3.200-8.500-3.200-13-.9z" fill="#FBF6E8"/><path d="M32 34v13" stroke="#1D4D3E" stroke-width="1.5"/></svg>';
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c10 8 20 13 20 28 0 11-9 20-20 20S12 43 12 32C12 17 22 12 32 4z" fill="#0B5A5E"/><path d="M32 4l1.6 5h-3.2z" fill="#E6D49A"/><path d="M19 33c4.5-2.3 9-2.3 13 .9 4-3.2 8.5-3.2 13-.9v13c-4.500-2.300-9-2.300-13 .9-4-3.200-8.500-3.200-13-.9z" fill="#FBF6E8"/><path d="M32 34v13" stroke="#0B5A5E" stroke-width="1.5"/></svg>';
 }
 
 // ===== Dialog =====
@@ -208,8 +212,8 @@ function tampilSplash() {
   try { if (sessionStorage.getItem('splash_tampil')) return; sessionStorage.setItem('splash_tampil', '1'); } catch (e) { return; }
   if (document.getElementById('splash')) return;
   const el = document.createElement('div'); el.id = 'splash'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = '<div class="sp-arch"><svg viewBox="0 0 200 300" preserveAspectRatio="none"><path d="M6 300V150C6 100 56 88 100 22C144 88 194 100 194 150V300" fill="rgba(255,253,248,.55)" stroke="#B8862B" stroke-width="2"/></svg>'
-    + '<div class="sp-in"><div class="sp-logo">' + logoSvg(84) + '</div><h1>SITAS</h1><p>Pondok Pesantren Darussalam Cigunder</p><div class="sp-bar"><i></i></div><small>Memuat aplikasi...</small></div></div>';
+  el.innerHTML = '<div class="sp-arch"><svg viewBox="0 0 200 300" preserveAspectRatio="none"><path d="M6 300V150C6 100 56 88 100 22C144 88 194 100 194 150V300" fill="rgba(255,253,248,.55)" stroke="#C9A44C" stroke-width="2"/></svg>'
+    + '<div class="sp-in"><img class="sp-logo" src="icon-512.png" alt=""><h1>SITAS</h1><p>Pondok Pesantren Darussalam Cigunder</p><div class="sp-bar"><i></i></div><small>Memuat aplikasi...</small></div></div>';
   document.body.appendChild(el);
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 450); }, 1300);
 }
@@ -224,7 +228,7 @@ function tawarkanPasang() {
   if (mandiri || sudah) return;
   setTimeout(() => {
     const el = tampilDialog('<button type="button" class="dlg-x" data-tutup aria-label="Tutup">' + ic('plus', 18) + '</button>'
-      + '<div class="dlg-ill"><svg viewBox="0 0 64 64" width="72" height="72"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#1D4D3E" stroke-width="2.5"/><path d="M26 32l6-6 6 6v8h-12z" fill="none" stroke="#B8862B" stroke-width="2.5" stroke-linejoin="round"/></svg></div>'
+      + '<div class="dlg-app"><img src="icon-192.png" alt="Ikon SITAS"></div>'
       + '<h3>Tambahkan ke Layar Utama</h3><p>Agar lebih mudah diakses, Anda bisa menyimpan aplikasi ini ke layar utama ponsel Anda.</p>'
       + '<ol class="dlg-steps"><li><b>1</b>Ketuk menu di browser</li><li><b>2</b>Pilih “Tambahkan ke Layar Utama”</li><li><b>3</b>Ikon aplikasi akan muncul di beranda</li></ol>'
       + '<div class="dlg-act"><button type="button" class="btn dlg-ok" id="dlg-pasang">' + (promptPasang ? 'Pasang Sekarang' : 'Mengerti') + '</button></div>');
@@ -278,4 +282,46 @@ function tautanWa(nomor, pesanWa, label) {
     return '<a class="chip" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + angka + '?text=' + encodeURIComponent(pesanWa) + '">' + label + '</a>';
 }
 // Samakan tampilan grafik dengan tema
-if (typeof Chart !== 'undefined') { Chart.defaults.font.family = "'Plus Jakarta Sans',system-ui,sans-serif"; Chart.defaults.color = '#6B756E'; }
+if (typeof Chart !== 'undefined') { Chart.defaults.font.family = "'Plus Jakarta Sans',system-ui,sans-serif"; Chart.defaults.color = '#4A6666'; }
+
+// ===== Pemberitahuan singkat (toast) =====
+function tampilToast(teks, jenis) {
+  let wadah = document.getElementById('toast-wadah');
+  if (!wadah) {
+    wadah = document.createElement('div'); wadah.id = 'toast-wadah';
+    wadah.setAttribute('role', 'status'); wadah.setAttribute('aria-live', 'polite');
+    document.body.appendChild(wadah);
+  }
+  const t = document.createElement('div'); t.className = 'toast ' + (jenis || ''); t.textContent = teks;
+  wadah.appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, jenis === 'peringatan' ? 12000 : 6000);
+}
+
+// ===== Sinkron draft offline di semua halaman Admin/Ustadz =====
+function beritahuHasilSinkron(h) {
+  if (!h || h.dilewati || h.kosong) return;
+  const bagian = [];
+  if (h.terkirim) bagian.push(h.terkirim + ' setoran offline berhasil dikirim');
+  if (h.duplikat) bagian.push(h.duplikat + ' dilewati karena santri itu sudah punya setoran Ziyadah/Murajaah yang sama di server (lihat halaman Draft)');
+  const menunggu = (h.sisa || 0) - (h.ditahan || 0);
+  if (menunggu > 0 && h.galat) bagian.push(menunggu + ' belum terkirim: ' + (typeof pesanServerRamah === 'function' ? pesanServerRamah(h.galat) : h.galat));
+  if (h.ditahan) bagian.push(h.ditahan + ' draft ditahan karena berulang kali ditolak server (buka halaman Draft untuk memeriksa atau membuangnya)');
+  if (!bagian.length) return;
+  const teks = bagian.join('. ') + '.';
+  // pemberitahuan yang sama tidak diulang tiap 30 detik
+  if (teks === window.__toastSinkronTerakhir && !(h.terkirim || h.duplikat)) return;
+  window.__toastSinkronTerakhir = teks;
+  tampilToast(teks, (h.sisa || h.duplikat) ? 'peringatan' : 'sukses');
+}
+function mulaiSinkronLatarBelakang() {
+  if (window.__sinkronLatarBelakang) return;
+  if (typeof sinkronAntrianBersama !== 'function' || typeof ambilSesi !== 'function') return;
+  const s = ambilSesi();
+  if (!s || !['Admin', 'Ustadz'].includes(s.role)) return;
+  window.__sinkronLatarBelakang = true;
+  const jalan = async () => { try { beritahuHasilSinkron(await sinkronAntrianBersama()); } catch (e) {} };
+  window.addEventListener('online', jalan);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') jalan(); });
+  setInterval(jalan, 30000);
+  jalan();
+}

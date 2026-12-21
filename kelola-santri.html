@@ -3,12 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SITAS">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F7F2E8">
+<meta name="theme-color" content="#2F7B7E">
 
 <title>Kelola Santri</title>
 
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css_frontend.css">
 
 <style>
@@ -51,7 +56,7 @@
 
 .santri-info b {
     display: block;
-    color: #174D3E;
+    color: #0B3A3D;
     overflow-wrap: anywhere;
 }
 
@@ -93,8 +98,8 @@
     max-width: 650px;
     max-height: 90vh;
     border-radius: 20px;
-    background: #F7F2E8;
-    color: #174D3E;
+    background: #7FB0B0;
+    color: #0B3A3D;
     overflow: auto;
 }
 
@@ -108,7 +113,7 @@
     margin: 0;
     padding: 18px;
     overflow: visible;
-    background: #F7F2E8;
+    background: #7FB0B0;
     box-shadow: none;
 }
 
@@ -140,15 +145,15 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: #EDE3C5;
-    color: #8A6823;
+    background: #F1E6BE;
+    color: #8A6A1E;
     font-size: 23px;
     font-weight: bold;
 }
 
 .profil-identitas h2 {
     margin: 0 0 5px;
-    color: #174D3E;
+    color: #0B3A3D;
     overflow-wrap: anywhere;
 }
 
@@ -159,7 +164,7 @@
 .profil-section-title {
     margin: 8px 0 0;
     font-size: 16px;
-    color: #174D3E;
+    color: #0B3A3D;
 }
 
 .profil-grid {
@@ -189,7 +194,7 @@
 }
 
 .profil-grid b {
-    color: #174D3E;
+    color: #0B3A3D;
     font-size: 14px;
 }
 
@@ -206,7 +211,7 @@
     padding: 14px;
     border: 1px solid rgba(23,77,62,.12);
     border-radius: 14px;
-    background: #EAF1EC;
+    background: #D5EEEE;
 }
 
 .profil-ekspor .profil-section-title {
@@ -250,7 +255,7 @@
 .profil-stat strong {
     display: block;
     font-size: 22px;
-    color: #174D3E;
+    color: #0B3A3D;
 }
 
 .profil-stat .l {
@@ -274,7 +279,7 @@
 
 .riwayat-kiri b {
     display: block;
-    color: #174D3E;
+    color: #0B3A3D;
 }
 
 .riwayat-kiri small {
@@ -294,13 +299,13 @@
 .reset-form {
     padding: 20px;
     margin: 0;
-    background: #F7F2E8;
+    background: #7FB0B0;
     box-shadow: none;
 }
 
 .reset-title {
     margin: 0 0 5px;
-    color: #174D3E;
+    color: #0B3A3D;
 }
 
 .reset-show {
@@ -367,6 +372,7 @@
     }
 }
 </style>
+<link rel="stylesheet" href="tema-kaca.css">
 </head>
 
 <body>
@@ -555,6 +561,11 @@
                 <b id="profil-wa-wali">-</b>
             </div>
 
+            <div style="grid-column:1/-1">
+                <small>Username login</small>
+                <b id="profil-username">-</b>
+            </div>
+
         </div>
 
         <!-- WHATSAPP -->
@@ -571,6 +582,10 @@
                style="display:none">
                 Chat WA Wali
             </a>
+
+            <button type="button" class="btn sec sm" id="btn-ubah-santri">
+                Ubah data santri
+            </button>
 
         </div>
 
@@ -629,6 +644,58 @@
 <!-- =================================
      DIALOG RESET PASSWORD
 ================================= -->
+
+<dialog id="dialog-ubah-santri" class="reset-dialog" aria-labelledby="judul-ubah-santri">
+
+    <form id="form-ubah-santri" class="card stack reset-form" novalidate>
+
+        <div>
+            <h2 class="reset-title" id="judul-ubah-santri">Ubah Data Santri</h2>
+            <p class="small muted">Perubahan dan alasannya tercatat di jejak audit.</p>
+        </div>
+
+        <label>Nama lengkap
+            <input type="text" id="ubah-nama" maxlength="100" required>
+        </label>
+
+        <label>Kelas
+            <input type="text" id="ubah-kelas" maxlength="50" placeholder="Misal: 3">
+        </label>
+
+        <label>Kelompok
+            <select id="ubah-kelompok">
+                <option value="Sore">Sore</option>
+                <option value="Malam">Malam</option>
+            </select>
+        </label>
+
+        <label>Status
+            <select id="ubah-status">
+                <option value="Aktif">Aktif</option>
+                <option value="Nonaktif">Nonaktif</option>
+                <option value="Lulus">Lulus</option>
+                <option value="Pindah">Pindah</option>
+            </select>
+        </label>
+
+        <div class="note" id="catatan-status-santri">
+            Santri yang statusnya bukan Aktif tidak bisa login dan tidak muncul sebagai santri aktif.
+        </div>
+
+        <label>Alasan perubahan (wajib)
+            <input type="text" id="ubah-alasan" maxlength="200" placeholder="Misal: naik kelas / salah ketik nama">
+        </label>
+
+        <p class="pesan" id="pesan-ubah-santri" role="status" aria-live="polite"></p>
+
+        <div class="btn-row">
+            <button type="button" class="btn sec sm" id="batal-ubah-santri">Batal</button>
+            <button type="submit" class="btn sm" id="simpan-ubah-santri">Simpan</button>
+        </div>
+
+    </form>
+
+</dialog>
 
 <dialog id="dialog-reset-password" class="reset-dialog"
         aria-labelledby="judul-reset-password">
@@ -957,6 +1024,54 @@ let permintaanProfil = 0;
 let SANTRI_PROFIL_AKTIF = null;
 let RIWAYAT_PROFIL = [];
 
+// ===== Ubah data / status santri (khusus Admin, tercatat di jejak audit) =====
+(function () {
+    const dlg = document.getElementById('dialog-ubah-santri');
+    const form = document.getElementById('form-ubah-santri');
+    const pesan = document.getElementById('pesan-ubah-santri');
+    const tampil = (teks, jenis) => { pesan.textContent = teks; pesan.className = 'pesan' + (jenis ? ' ' + jenis : ''); };
+
+    document.getElementById('btn-ubah-santri').addEventListener('click', function () {
+        const s = SANTRI_PROFIL_AKTIF; if (!s) return;
+        document.getElementById('ubah-nama').value = s.nama || '';
+        document.getElementById('ubah-kelas').value = s.kelas || '';
+        document.getElementById('ubah-kelompok').value = s.kelompok || 'Sore';
+        const status = document.getElementById('ubah-status');
+        if (![...status.options].some(o => o.value === s.status) && s.status) status.add(new Option(s.status, s.status));
+        status.value = s.status || 'Aktif';
+        document.getElementById('ubah-alasan').value = '';
+        tampil('', ''); dlg.showModal();
+    });
+    document.getElementById('batal-ubah-santri').addEventListener('click', () => dlg.close());
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const s = SANTRI_PROFIL_AKTIF; if (!s) return;
+        const nama = document.getElementById('ubah-nama').value.trim();
+        const kelas = document.getElementById('ubah-kelas').value.trim();
+        const kelompok = document.getElementById('ubah-kelompok').value;
+        const status = document.getElementById('ubah-status').value;
+        const alasan = document.getElementById('ubah-alasan').value.trim();
+        if (!nama) { tampil('Nama santri wajib diisi.', 'gagal'); return; }
+        if (nama === (s.nama || '') && kelas === (s.kelas || '') && kelompok === s.kelompok && status === s.status) { tampil('Tidak ada perubahan yang perlu disimpan.', 'gagal'); return; }
+        if (!alasan) { tampil('Alasan perubahan wajib diisi.', 'gagal'); return; }
+        if (status !== 'Aktif' && s.status === 'Aktif' && !confirm('Status santri akan menjadi ' + status + '. Santri tidak akan bisa login lagi dan sesi yang sedang berjalan dicabut. Lanjutkan?')) return;
+        const tombol = document.getElementById('simpan-ubah-santri'); tombol.disabled = true; tombol.textContent = 'Menyimpan...';
+        const { error } = await supabaseClient.rpc('ubah_santri', { p_id: s.id, p_nama: nama, p_kelas: kelas, p_kelompok: kelompok, p_status: status, p_alasan: alasan });
+        tombol.disabled = false; tombol.textContent = 'Simpan';
+        if (error) {
+            const m = String(error.message || '');
+            tampil((error.code === 'PGRST202' || /could not find the function/i.test(m)) ? 'Fitur ini belum aktif di database. Jalankan migration_v20_koreksi_data.sql di Supabase.' : m, 'gagal');
+            return;
+        }
+        dlg.close();
+        tampilPesan('Data santri berhasil diperbarui.', 'sukses');
+        await muatDaftarSantri();
+        bukaProfilSantri(s.id);
+    });
+})();
+
+
 async function bukaProfilSantri(id) {
 
     const santri = DATA.find(
@@ -1007,6 +1122,17 @@ async function bukaProfilSantri(id) {
 
     document.getElementById('profil-wa-wali').textContent =
         santri.wa_wali || 'Belum diisi';
+
+    // Username login (dibaca dari app_profiles; hanya Admin yang boleh melihat milik santri lain)
+    const elUsername = document.getElementById('profil-username');
+    elUsername.textContent = 'Memuat...';
+    supabaseClient.from('app_profiles').select('username,is_active').eq('santri_id', santri.id).maybeSingle()
+        .then(({ data, error }) => {
+            if (nomorPermintaan !== permintaanProfil) return;
+            elUsername.textContent = error ? 'Tidak dapat dimuat'
+                : data ? data.username + (data.is_active === false ? ' (akun dinonaktifkan)' : '')
+                : 'Belum punya akun login';
+        });
 
     // Tombol WhatsApp
     const pesan =
@@ -1719,6 +1845,7 @@ async function mulai() {
 }
 
 pantauPerubahan('setoran', perbaruiTanda, 60000);
+window.addEventListener('antrian-tersinkron', perbaruiTanda);
 window.addEventListener('focus', perbaruiTanda);
 
 mulai();

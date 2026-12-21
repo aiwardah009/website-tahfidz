@@ -457,6 +457,56 @@ async function disableUstadz(body: Record<string, unknown>, adminId: number | nu
   return json(200, { disabled: true });
 }
 
+async function enableUstadz(body: Record<string, unknown>) {
+  const id = Number(body.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return json(400, { error: "ID akun tidak valid." });
+
+  const { data: profile, error } = await adminClient
+    .from("app_profiles")
+    .select("user_id,is_active")
+    .eq("ustadz_id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!profile) return json(409, { error: "Akun ini belum pernah login/migrasi, tidak ada yang perlu diaktifkan." });
+
+  const { error: unbanError } = await adminClient.auth.admin.updateUserById(profile.user_id, {
+    ban_duration: "none",
+  });
+  if (unbanError) throw unbanError;
+  const { error: updateError } = await adminClient
+    .from("app_profiles")
+    .update({ is_active: true })
+    .eq("user_id", profile.user_id);
+  if (updateError) throw updateError;
+  return json(200, { enabled: true });
+}
+
+// Mencatat tindakan Admin ke jejak_audit (tidak pernah menyimpan password). Bila tabelnya belum dipasang
+// (migration_v20), pencatatan dilewati agar fungsi utama tetap berjalan.
+async function catatAudit(admin: { user: { id: string }; profile: { ustadz_id: number | null } }, aksi: string, body: Record<string, unknown>) {
+  try {
+    const ringkas: Record<string, unknown> = {};
+    for (const k of ["nama", "username", "role", "kelompok", "kelas", "accountType", "identifier", "id"]) {
+      if (body[k] !== undefined) ringkas[k] = body[k];
+    }
+    const idBaris = Number(body.id);
+    const { data: pelaku } = admin.profile.ustadz_id
+      ? await adminClient.from("ustadz").select("nama").eq("id", admin.profile.ustadz_id).maybeSingle()
+      : { data: null };
+    await adminClient.from("jejak_audit").insert({
+      tabel: "akun",
+      id_baris: Number.isSafeInteger(idBaris) && idBaris > 0 ? idBaris : null,
+      aksi,
+      data_baru: ringkas,
+      oleh_user: admin.user.id,
+      oleh_ustadz_id: admin.profile.ustadz_id,
+      oleh_nama: pelaku ? pelaku.nama : null,
+    });
+  } catch (err) {
+    console.error("catatAudit dilewati:", err);
+  }
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json(405, { error: "Method not allowed." });
@@ -476,12 +526,20 @@ Deno.serve(async (request: Request) => {
     const admin = await requireAdmin(request);
     if (!admin) return json(403, { error: "Akses hanya untuk Admin yang sudah login." });
 
-    if (action === "create-ustadz") return await createUstadz(body);
     if (action === "list-ustadz") return await listUstadz();
-    if (action === "create-santri") return await createSantri(body);
-    if (action === "update-santri-contact") return await updateSantriContact(body);
-    if (action === "reset-account") return await resetAccount(body);
-    if (action === "disable-ustadz") return await disableUstadz(body, admin.profile.ustadz_id);
+    const tindakan: Record<string, () => Promise<Response>> = {
+      "create-ustadz": () => createUstadz(body),
+      "create-santri": () => createSantri(body),
+      "update-santri-contact": () => updateSantriContact(body),
+      "reset-account": () => resetAccount(body),
+      "disable-ustadz": () => disableUstadz(body, admin.profile.ustadz_id),
+      "enable-ustadz": () => enableUstadz(body),
+    };
+    if (typeof action === "string" && tindakan[action]) {
+      const hasil = await tindakan[action]();
+      if (hasil.status === 200) await catatAudit(admin, action, body);
+      return hasil;
+    }
     return json(400, { error: "Action tidak dikenal." });
   } catch (error) {
     console.error("manage-accounts failed:", error);

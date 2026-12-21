@@ -15,8 +15,11 @@ Jalankan file SQL di Supabase SQL Editor **berurutan**. Jangan menjalankan `data
 9. `sql/migration_v15_persiapan_hapus_halaqoh_santri.sql` (membuat halaqoh santri opsional selama transisi)
 10. Deploy Edge Function `supabase/functions/manage-accounts` (`supabase functions deploy manage-accounts`), lalu publikasikan frontend terbaru
 11. Setelah aplikasi dan Edge Function terbaru aktif dan pengguna memuat ulang aplikasi, jalankan `sql/migration_v16_hapus_halaqoh_santri.sql`, lalu `sql/migration_v17_hapus_jadwal_legacy.sql`
-12. Isi `js/supabase-client.js` dengan `SUPABASE_URL` dan `SUPABASE_ANON_KEY`
-13. Buka `index.html` dan login dengan akun Admin
+12. Jalankan `sql/migration_v18_enam_jenis_kegiatan.sql` (mengizinkan 6 jenis kegiatan: Ziyadah, Murajaah, Ujian Setengah Juz, Tasmi, Sambung Ayat, Tebak Ayat)
+13. Jalankan `sql/migration_v19_terakhir_setoran.sql` (fungsi agregasi dan indeks agar dashboard tetap cepat dan akurat saat data banyak)
+14. Jalankan `sql/migration_v20_koreksi_data.sql` (jejak audit serta fungsi koreksi/hapus setoran dan ubah data santri)
+15. Isi `js/supabase-client.js` dengan `SUPABASE_URL` dan `SUPABASE_ANON_KEY`
+16. Buka `index.html` dan login dengan akun Admin
 
 Catatan offline: buka semua halaman sekali saat online agar service worker menyimpan halaman dan library CDN ke cache.
 
@@ -97,3 +100,36 @@ Deploy ulang Edge Function `manage-accounts` setelah memperbarui kodenya agar pe
 Setiap pengguna (Admin, Ustadz, dan Santri) dapat mengganti password akunnya sendiri dari dashboard melalui menu **Ubah Password**. Admin hanya mengatur password awal ketika membuat akun; pengguna perlu mengganti password awal tersebut agar tidak lagi diketahui oleh pembuat akun.
 
 Admin dapat mengatur password sementara saat melakukan reset akun. Sampaikan password sementara secara pribadi kepada pengguna dan minta mereka segera menggantinya.
+
+## Pemulihan akun (lupa username atau password)
+
+| Yang lupa | Cara memulihkan |
+|---|---|
+| **Password** (siapa pun) | Admin membuka **Akun Ustadz** (untuk Ustadz/Admin) atau **profil santri** di Kelola Santri, lalu mengatur password sementara. Sesi lama otomatis dicabut. |
+| **Username Ustadz atau Admin** | Admin lain membuka halaman **Akun Ustadz**; username tampil di bawah nama setiap akun. |
+| **Username santri** | Admin membuka **Kelola Santri**, mengetuk nama santri, lalu melihat baris **Username login** di profilnya. |
+| **Username Admin, dan tidak ada Admin lain** | Buka Supabase, **SQL Editor**, lalu jalankan: `select nama, username from public.ustadz where level = 'Admin';` Setelah username diketahui, atur password baru lewat Authentication > Users di dashboard Supabase. |
+
+Di halaman login, tautan **Lupa username atau password?** membuka WhatsApp ke Admin dengan pesan siap kirim. Pengguna cukup mengisi nama lengkap (dan kelas bagi santri).
+
+Saran: catat username setiap akun di tempat aman milik pesantren, dan pastikan minimal ada **dua akun Admin**.
+
+## Koreksi data dan jejak audit
+
+Setelah `migration_v20` dijalankan **dan Edge Function `manage-accounts` dideploy ulang** (`supabase functions deploy manage-accounts --no-verify-jwt`):
+
+| Fitur | Siapa | Di mana |
+|---|---|---|
+| Koreksi atau hapus setoran | **Admin**: semua setoran. **Ustadz**: hanya setoran miliknya, dalam 24 jam sejak dicatat | Catat Setoran, daftar "Setoran & ujian", tombol **Koreksi** |
+| Ubah nama, kelas, kelompok, status santri (Aktif, Nonaktif, Lulus, Pindah) | Admin | Kelola Santri, profil santri, tombol **Ubah data santri** |
+| Aktifkan kembali akun Ustadz/Admin yang dinonaktifkan | Admin | Akun Ustadz, tombol **Aktifkan** |
+| Melihat jejak perubahan | Admin | Pengaturan, kartu **Jejak perubahan** |
+
+Setiap koreksi wajib menyertakan **alasan** dan tercatat di tabel `jejak_audit` (siapa, kapan, nilai lama dan baru). Tindakan akun di Edge Function (buat akun, reset password, nonaktif/aktif) juga tercatat; password tidak pernah disimpan. Tabel `setoran` dan `santri` tetap tidak bisa diubah langsung dari aplikasi, hanya lewat fungsi tersebut.
+
+Santri yang statusnya bukan **Aktif** tidak bisa login dan sesinya dicabut otomatis (migration_v13).
+
+## Tema tampilan (kaca / glassmorphism)
+- `tema-kaca.css` dimuat paling akhir di setiap halaman; semua gaya tema ada di file ini.
+- `latar-quran.jpg` = foto latar. Logo pesantren (icon-192/512) tidak diubah.
+- Cache service worker: `tahfidz-cache-v49`.

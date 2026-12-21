@@ -3,11 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SITAS">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F7F2E8">
+<meta name="theme-color" content="#2F7B7E">
 <title>Pengaturan</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css_frontend.css">
+<link rel="stylesheet" href="tema-kaca.css">
 </head>
 <body>
 <header class="hero" data-sky>
@@ -21,6 +27,12 @@
   <p class="pesan" id="pesan"></p>
   <div id="kartu-batas" class="stack"></div>
   <div class="note">Berlaku untuk semua santri aktif pada pengecekan berikutnya.</div>
+  <div class="card" id="kartu-audit" style="margin-top:4px">
+    <div class="title">Jejak perubahan</div>
+    <div class="small muted" style="margin-top:2px">50 catatan terbaru: koreksi atau penghapusan setoran, perubahan data santri, dan tindakan akun.</div>
+    <div id="daftar-audit" style="margin-top:8px"><div class="small muted">Memuat...</div></div>
+  </div>
+
   <div class="card stack" id="kartu-kontak" style="margin-top:4px">
     <div class="title">Kontak Admin (Lupa Password)</div>
     <div class="small muted">Nomor WhatsApp ini dipakai tombol "Lupa password?" di halaman login. Pengguna yang lupa password akan diarahkan ke chat WhatsApp ini.</div>
@@ -39,6 +51,49 @@
 <script src="js/realtime.js"></script>
 <script>
 const sesi = requireRole('Admin');
+
+// ===== Jejak perubahan (jejak_audit; hanya Admin yang dapat membaca) =====
+const LABEL_KOLOM = { id_santri: 'Santri', jenis: 'Jenis', tanggal: 'Tanggal', juz: 'Juz', surah: 'Surah', surah_selesai: 'Surah selesai', ayat_mulai: 'Ayat mulai', ayat_selesai: 'Ayat selesai', predikat: 'Predikat', catatan: 'Catatan', nama: 'Nama', kelas: 'Kelas', kelompok: 'Kelompok', status: 'Status' };
+const LABEL_AKSI_AKUN = { 'create-ustadz': 'Membuat akun Ustadz/Admin', 'create-santri': 'Membuat data/akun santri', 'update-santri-contact': 'Mengubah kontak santri', 'reset-account': 'Mengatur ulang password', 'disable-ustadz': 'Menonaktifkan akun', 'enable-ustadz': 'Mengaktifkan kembali akun' };
+async function muatAudit() {
+    const el = document.getElementById('daftar-audit');
+    const { data, error } = await supabaseClient.from('jejak_audit').select('*').order('id', { ascending: false }).limit(50);
+    if (error) {
+        el.innerHTML = '<div class="small muted">' + ((error.code === 'PGRST205' || error.code === '42P01' || /jejak_audit/.test(error.message || '')) ? 'Jejak perubahan belum aktif. Jalankan migration_v20_koreksi_data.sql di Supabase.' : 'Tidak dapat dimuat: ' + esc(error.message)) + '</div>';
+        return;
+    }
+    if (!data.length) { el.innerHTML = '<div class="small muted">Belum ada perubahan yang tercatat.</div>'; return; }
+    const idSantri = new Set();
+    data.forEach(r => [r.data_lama, r.data_baru].forEach(d => { if (d && d.id_santri) idSantri.add(d.id_santri); }));
+    const nama = new Map();
+    if (idSantri.size) {
+        const { data: sn } = await supabaseClient.from('santri').select('id,nama').in('id', [...idSantri]);
+        (sn || []).forEach(s => nama.set(String(s.id), s.nama));
+    }
+    const tampilNilai = (k, v) => v === null || v === undefined || v === '' ? '(kosong)' : (k === 'id_santri' ? (nama.get(String(v)) || 'Santri ' + v) : String(v));
+    el.innerHTML = data.map(r => {
+        const lama = r.data_lama || {}, baru = r.data_baru || {};
+        const waktu = new Date(r.waktu).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        let judul, rinci = '';
+        if (r.tabel === 'setoran') {
+            const acuan = r.aksi === 'hapus' ? lama : lama;
+            const siapa = nama.get(String(acuan.id_santri)) || 'Santri ' + acuan.id_santri;
+            judul = (r.aksi === 'hapus' ? 'Menghapus setoran' : 'Mengoreksi setoran') + ' #' + r.id_baris + ' · ' + esc(siapa) + ' · ' + esc(acuan.jenis) + ' ' + esc(acuan.tanggal);
+            if (r.aksi === 'ubah') rinci = Object.keys(baru).filter(k => LABEL_KOLOM[k] && String(baru[k] ?? '') !== String(lama[k] ?? '')).map(k => esc(LABEL_KOLOM[k]) + ': ' + esc(tampilNilai(k, lama[k])) + ' → <b>' + esc(tampilNilai(k, baru[k])) + '</b>').join('<br>');
+            else rinci = esc([acuan.surah, acuan.ayat_mulai ? 'ayat ' + acuan.ayat_mulai + '–' + acuan.ayat_selesai : '', acuan.predikat].filter(Boolean).join(' · '));
+        } else if (r.tabel === 'santri') {
+            judul = 'Mengubah data santri #' + r.id_baris + ' · ' + esc(lama.nama || '');
+            rinci = Object.keys(baru).filter(k => LABEL_KOLOM[k] && String(baru[k] ?? '') !== String(lama[k] ?? '')).map(k => esc(LABEL_KOLOM[k]) + ': ' + esc(tampilNilai(k, lama[k])) + ' → <b>' + esc(tampilNilai(k, baru[k])) + '</b>').join('<br>');
+        } else {
+            judul = esc(LABEL_AKSI_AKUN[r.aksi] || r.aksi);
+            rinci = esc(['nama', 'username', 'identifier', 'id'].filter(k => baru[k] !== undefined).map(k => k + ': ' + baru[k]).join(' · '));
+        }
+        return '<div class="audit-item"><b>' + judul + '</b><div class="a-meta">' + esc(waktu) + ' · oleh ' + esc(r.oleh_nama || 'Admin') + '</div>'
+            + (rinci ? '<div class="a-beda">' + rinci + '</div>' : '')
+            + (r.alasan ? '<div class="a-alasan">Alasan: ' + esc(r.alasan) + '</div>' : '') + '</div>';
+    }).join('');
+}
+muatAudit();
 renderNav('pengaturan.html');
 const nilai = { Ziyadah: { ...BATAS_BAWAAN }, Murajaah: { ...BATAS_BAWAAN } };
 function tampilPesan(teks, jenis) { const el = document.getElementById('pesan'); el.textContent = teks; el.className = 'pesan ' + jenis; el.style.display = 'block'; }

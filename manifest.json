@@ -3,8 +3,8 @@
   "short_name": "SITAS",
   "start_url": "index.html",
   "display": "standalone",
-  "background_color": "#F7F2E8",
-  "theme_color": "#F7F2E8",
+  "background_color": "#2F7B7E",
+  "theme_color": "#2F7B7E",
   "icons": [
     {
       "src": "icon-192.png",
@@ -15,6 +15,12 @@
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

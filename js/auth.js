@@ -205,9 +205,20 @@ function ambilAntrianAkun(sesi) {
     return milikAkun;
 }
 
+function buatIdDraft() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
 function simpanAntrianAkun(sesi, antrian) {
     if (!Array.isArray(antrian)) throw new Error('Format draft lokal tidak valid.');
+    // setiap draft diberi nomor pengenal (_id) agar bisa dibuang satu per satu
+    antrian.forEach(d => { if (d && typeof d === 'object' && !d._id) d._id = buatIdDraft(); });
     localStorage.setItem(keyAntrianAkun(sesi), JSON.stringify(antrian));
+}
+// Membuang satu draft. Mengembalikan false bila sinkron sedang berjalan (agar draft tidak "hidup kembali").
+function buangDraftAkun(sesi, id) {
+    if (sedangSinkronBersama) return false;
+    simpanAntrianAkun(sesi, ambilAntrianAkun(sesi).filter(d => d._id !== id));
+    return true;
 }
 
 // Menyimpan sisa draft setelah sinkron tanpa menghapus draft baru yang ditambahkan selama proses berjalan.
@@ -271,4 +282,128 @@ async function cekPin(sesi, pin) {
     }
     localStorage.setItem(kunciPin(sesi.authUserId), JSON.stringify(data));
     return { ok: false, sisa: MAKS_SALAH_PIN - data.salah, terkunci: false };
+}
+
+// ===== Sinkron antrean offline (dipakai semua halaman Admin/Ustadz) =====
+// Sebelumnya hanya halaman Catat Setoran dan Draft yang mengirim antrean, sehingga draft tetap
+// menunggu bila pengguna kembali online di halaman lain (dashboard, mutabaah, dan sebagainya).
+// Galat sementara (jaringan putus, server sibuk, sesi perlu diperbarui) layak dicoba ulang.
+// Penolakan (aturan database, hak akses) percuma dicoba ulang sebelum datanya diperbaiki.
+function galatSementara(error) {
+    if (!error) return false;
+    const pesan = String(error.message || '');
+    if (/failed to fetch|networkerror|network request failed|load failed|internet connection|timeout|timed out|jwt|token/i.test(pesan)) return true;
+    return !error.code; // tanpa kode database = bukan penolakan dari PostgREST
+}
+function pesanServerRamah(pesan) {
+    const p = String(pesan || '');
+    if (/setoran_jenis_check/.test(p)) return 'jenis kegiatan ini belum diizinkan database (jalankan migration_v18).';
+    if (/setoran_juz_rentang|setoran_juz_wajib/.test(p)) return 'juz harus diisi angka 1 sampai 30.';
+    if (/setoran_ayat_urut/.test(p)) return 'ayat selesai tidak boleh lebih kecil dari ayat mulai pada surah yang sama.';
+    if (/setoran_ayat_(mulai|selesai)_wajib/.test(p)) return 'ayat mulai dan ayat selesai wajib diisi (minimal 1).';
+    if (/setoran_surah/.test(p)) return 'nama surah wajib diisi.';
+    if (/setoran_tanggal/.test(p)) return 'tanggal tidak boleh melewati hari ini.';
+    if (/row-level security|42501|permission denied/i.test(p)) return 'akun ini tidak berhak menyimpan setoran (akun mungkin dinonaktifkan). Coba login ulang atau hubungi Admin.';
+    return p || 'permintaan ditolak server.';
+}
+
+async function simpanSetoranKeServer(payload) {
+    // Cek duplikat hanya untuk Ziyadah/Murajaah
+    if (['Ziyadah', 'Murajaah'].includes(payload.jenis)) {
+        const { data: cek, error: errorCek } = await supabaseClient.from('setoran').select('id')
+            .eq('id_santri', payload.id_santri).eq('jenis', payload.jenis).eq('tanggal', payload.tanggal);
+        if (errorCek) return { sukses: false, alasan: 'error', pesan: errorCek.message, jaringan: galatSementara(errorCek) };
+        if (cek && cek.length > 0) return { sukses: false, alasan: 'duplicate' };
+    }
+    const { error } = await supabaseClient.from('setoran').insert(payload);
+    if (error && galatDuplikat(error)) return { sukses: false, alasan: 'duplicate' };
+    return error ? { sukses: false, alasan: 'error', pesan: error.message, jaringan: galatSementara(error) } : { sukses: true };
+}
+
+// Draft yang dilewati karena sudah ada setoran yang sama di server disimpan di sini,
+// supaya tidak hilang diam-diam dan bisa dilihat di halaman Draft.
+function kunciDraftDilewati(sesi) { return 'draft_dilewati_' + sesi.authUserId; }
+function bacaDraftDilewati(sesi) {
+    try { const d = JSON.parse(localStorage.getItem(kunciDraftDilewati(sesi)) || '[]'); return Array.isArray(d) ? d : []; }
+    catch (e) { return []; }
+}
+function catatDraftDilewati(sesi, items) {
+    const waktu = new Date().toISOString();
+    const baru = bacaDraftDilewati(sesi).concat(items.map(i => ({ ...i, dilewati_pada: waktu }))).slice(-50);
+    try { localStorage.setItem(kunciDraftDilewati(sesi), JSON.stringify(baru)); } catch (e) {}
+}
+function hapusDraftDilewati(sesi) { try { localStorage.removeItem(kunciDraftDilewati(sesi)); } catch (e) {} }
+
+const BATAS_PERCOBAAN_DRAFT = 5;
+function catatKegagalanDraft(item, pesan, sementara) {
+    item._galat = pesan || 'Ditolak server.'; item._terakhir = new Date().toISOString();
+    if (!sementara) item._percobaan = (item._percobaan || 0) + 1; // hanya penolakan server yang dihitung
+}
+async function jalankanSinkronAntrian(sesi, opsi = {}) {
+    const hasil = { terkirim: 0, duplikat: 0, sisa: 0, ditahan: 0, galat: '' };
+    let antrian;
+    try { antrian = ambilAntrianAkun(sesi); }
+    catch (e) { hasil.galat = 'Draft tidak dapat dibaca: ' + e.message; return hasil; }
+    if (antrian.length === 0) return { ...hasil, kosong: true };
+
+    const sisa = [], dilewati = [];
+    for (const item of antrian) {
+        // Draft yang berulang kali ditolak server tidak dicoba lagi otomatis (tidak membebani server).
+        // Tombol "Coba Sinkron Sekarang" di halaman Draft tetap mencobanya (opsi.paksa).
+        if (!opsi.paksa && (item._percobaan || 0) >= BATAS_PERCOBAAN_DRAFT) { sisa.push(item); hasil.ditahan++; continue; }
+        const bersih = {};
+        Object.keys(item).filter(k => !k.startsWith('_')).forEach(k => { bersih[k] = item[k]; }); // buang catatan internal (_id, _galat, ...)
+        try {
+            const h = await simpanSetoranKeServer({ ...bersih, surah_selesai: bersih.surah_selesai || bersih.surah || null });
+            if (h.sukses) hasil.terkirim++;
+            else if (h.alasan === 'duplicate') dilewati.push(item);
+            else { catatKegagalanDraft(item, h.pesan, h.jaringan); sisa.push(item); hasil.galat = h.pesan || hasil.galat; }
+        } catch (e) {
+            catatKegagalanDraft(item, e.message, true); sisa.push(item); hasil.galat = e.message || 'Terjadi kesalahan saat menghubungi server.';
+        }
+    }
+    gabungSisaAntrian(sesi, antrian.length, sisa);
+    if (dilewati.length) catatDraftDilewati(sesi, dilewati);
+    hasil.duplikat = dilewati.length; hasil.sisa = sisa.length;
+    if (hasil.terkirim || hasil.duplikat) {
+        window.dispatchEvent(new CustomEvent('antrian-tersinkron', { detail: hasil }));
+    }
+    return hasil;
+}
+
+// Satu pintu sinkron untuk semua halaman. Aman dipanggil bersamaan: hanya satu yang berjalan
+// (penjaga di halaman ini, ditambah kunci antar-tab bila peramban mendukung Web Locks).
+let sedangSinkronBersama = false;
+async function sinkronAntrianBersama(opsi = {}) {
+    const sesi = ambilSesi();
+    if (!sesi || !sesi.ustadzId || !['Admin', 'Ustadz'].includes(sesi.role)) return { dilewati: true };
+    if (sedangSinkronBersama || !navigator.onLine) return { dilewati: true };
+    sedangSinkronBersama = true;
+    try {
+        if (navigator.locks && navigator.locks.request) {
+            return await navigator.locks.request('sinkron-antrian-' + sesi.authUserId, { ifAvailable: true }, async kunci => {
+                if (!kunci) return { dilewati: true };
+                return await jalankanSinkronAntrian(sesi, opsi);
+            });
+        }
+        return await jalankanSinkronAntrian(sesi, opsi);
+    } finally {
+        sedangSinkronBersama = false;
+    }
+}
+
+// ===== Mengambil SEMUA baris dari sebuah query =====
+// PostgREST membatasi satu permintaan sampai 1000 baris (pengaturan max-rows). Tanpa pengambilan
+// berhalaman, angka dashboard dan daftar menjadi terpotong diam-diam setelah data bertambah.
+// Pemakaian: await ambilSemuaBaris(() => supabaseClient.from('setoran').select('...').gte(...))
+async function ambilSemuaBaris(buatQuery, ukuran = 1000) {
+    const hasil = [];
+    for (let dari = 0; ; dari += ukuran) {
+        // urutan berdasarkan id menjamin halaman tidak tumpang tindih
+        const { data, error } = await buatQuery().order('id', { ascending: true }).range(dari, dari + ukuran - 1);
+        if (error) return { data: null, error };
+        hasil.push(...(data || []));
+        if (!data || data.length < ukuran) break;
+    }
+    return { data: hasil, error: null };
 }
