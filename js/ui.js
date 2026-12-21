@@ -220,11 +220,14 @@ function tampilSplash() {
 
 // ===== Ajakan "Tambahkan ke Layar Utama" =====
 let promptPasang = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptPasang = e; });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptPasang = e;
+  const tombol = document.getElementById('dlg-pasang'); if (tombol) tombol.textContent = 'Pasang Sekarang';
+});
+window.addEventListener('appinstalled', () => { promptPasang = null; });
 function tawarkanPasang() {
   if (!document.getElementById('nama-user')) return;               // hanya di beranda
   const mandiri = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-  let sudah = false; try { sudah = localStorage.getItem('pwa_info_dilihat') === '1'; } catch (e) {}
+  let sudah = false; try { sudah = Date.now() - Number(localStorage.getItem('pwa_info_dilihat') || 0) < 86400000; } catch (e) {}
   if (mandiri || sudah) return;
   setTimeout(() => {
     const el = tampilDialog('<button type="button" class="dlg-x" data-tutup aria-label="Tutup">' + ic('plus', 18) + '</button>'
@@ -232,7 +235,7 @@ function tawarkanPasang() {
       + '<h3>Tambahkan ke Layar Utama</h3><p>Agar lebih mudah diakses, Anda bisa menyimpan aplikasi ini ke layar utama ponsel Anda.</p>'
       + '<ol class="dlg-steps"><li><b>1</b>Ketuk menu di browser</li><li><b>2</b>Pilih “Tambahkan ke Layar Utama”</li><li><b>3</b>Ikon aplikasi akan muncul di beranda</li></ol>'
       + '<div class="dlg-act"><button type="button" class="btn dlg-ok" id="dlg-pasang">' + (promptPasang ? 'Pasang Sekarang' : 'Mengerti') + '</button></div>');
-    try { localStorage.setItem('pwa_info_dilihat', '1'); } catch (e) {}
+    try { localStorage.setItem('pwa_info_dilihat', String(Date.now())); } catch (e) {}
     el.querySelector('#dlg-pasang').addEventListener('click', () => { if (promptPasang) { promptPasang.prompt(); } el.remove(); });
   }, 2200);
 }

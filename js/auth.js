@@ -259,7 +259,7 @@ async function aturPin(sesi, pin) {
     if (!formatPinValid(pin)) throw new Error('PIN harus 4 sampai 6 angka.');
     const salt = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
     const hash = await hashPin(pin, salt);
-    localStorage.setItem(kunciPin(sesi.authUserId), JSON.stringify({ salt, hash, salah: 0 }));
+    localStorage.setItem(kunciPin(sesi.authUserId), JSON.stringify({ salt, hash, salah: 0, panjang: String(pin).length }));
     sessionStorage.setItem('pin_terbuka', '1');
 }
 

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SITAS">
@@ -103,23 +103,50 @@
 
         document.getElementById('form-login').addEventListener('submit', async function (e) {
             e.preventDefault();
+            clearTimeout(jedaMasuk);
+            bolehOtomatis = false;
+            if (document.getElementById('btn-masuk').disabled) return;
             const username = document.getElementById('username').value.trim();
             const password = document.getElementById('password').value;
             const errorEl = document.getElementById('pesan-error');
+            const tombol = document.getElementById('btn-masuk');
+            const isiTombol = tombol.innerHTML;
+            const gagal = pesan => {
+                errorEl.textContent = pesan;
+                errorEl.style.display = 'block';
+                tombol.disabled = false;
+                tombol.innerHTML = isiTombol;
+                const sandi = document.getElementById('password');
+                sandi.value = ''; sandi.focus();
+            };
+            errorEl.style.display = 'none';
+            tombol.disabled = true;
+            tombol.innerHTML = '<span class="putar"></span>Memuat...';
 
             try {
                 const hasil = await login(username, password);
                 if (hasil.sukses) {
                     window.location.href = 'dashboard-' + hasil.role.toLowerCase() + '.html';
                 } else {
-                    errorEl.textContent = hasil.pesan;
-                    errorEl.style.display = 'block';
+                    gagal(hasil.pesan || 'Username atau password salah.');
                 }
             } catch (error) {
-                errorEl.textContent = 'Login gagal: ' + error.message;
-                errorEl.style.display = 'block';
+                gagal('Login gagal. Periksa internet lalu coba lagi.');
             }
         });
+
+        // Masuk otomatis setelah berhenti mengetik password.
+        // Hanya sekali: server mengunci 15 menit setelah 5 kali percobaan gagal.
+        let jedaMasuk, bolehOtomatis = true;
+        const isianUser = document.getElementById('username'), isianSandi = document.getElementById('password');
+        [isianUser, isianSandi].forEach(el => el.addEventListener('input', () => {
+            clearTimeout(jedaMasuk);
+            if (!bolehOtomatis || isianUser.value.trim().length < 3 || isianSandi.value.length < 6) return;
+            jedaMasuk = setTimeout(() => {
+                bolehOtomatis = false;
+                document.getElementById('form-login').requestSubmit();
+            }, 1500);
+        }));
 
         // Registrasi service worker untuk PWA
         if ('serviceWorker' in navigator) {

@@ -3,7 +3,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SITAS">
@@ -370,8 +370,12 @@
 
 <main class="wrap">
 
+    <section class="card br"><div class="br-ring" id="br-ring"></div><div><small>Setoran terakhir</small><b id="br-akhir">Memuat...</b><span id="br-info"></span></div>
+      <div class="br-peta"><small>Peta hafalan 30 juz</small><div id="br-juz"></div></div></section>
+    <section><b>Minggu ini</b><div class="br-minggu" id="br-minggu"></div><div id="br-lain"></div></section>
+
     <!-- IDENTITAS -->
-    <section class="card" style="padding:15px">
+    <section class="card" hidden style="display:none">
 
         <div class="dashboard-welcome">
 
@@ -403,7 +407,7 @@
     </section>
 
     <!-- POSISI HAFALAN -->
-    <section class="dashboard-section card posisi-card">
+    <section class="dashboard-section card posisi-card" style="display:none">
 
         <div class="dashboard-title">
             Posisi Terakhir
@@ -678,6 +682,26 @@ function buatGrafik(rows) {
         document.getElementById('grafikBulanan').style.opacity = '1';
     }
 
+}
+
+/* RINGKASAN BERANDA */
+function tampilRingkasan(rows) {
+    const el = id => document.getElementById(id);
+    const data = rows.filter(r => r.tanggal).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+    const juz = new Set(data.filter(r => r.jenis === 'Ziyadah' && r.juz).map(r => Number(r.juz)));
+    el('br-ring').style.setProperty('--n', juz.size / 30 * 100);
+    el('br-ring').innerHTML = '<div><b>' + juz.size + '</b><small>dari 30 juz</small></div>';
+    const z = data[0];
+    el('br-akhir').textContent = z ? teksRentangAyat(z) : 'Belum ada setoran';
+    el('br-info').textContent = z ? z.jenis + ' · ' + formatTanggal(z.tanggal) : '';
+    el('br-juz').innerHTML = Array.from({length: 30}, (_, i) => '<i title="Juz ' + (i + 1) + '" class="' + (juz.has(i + 1) ? 'on' : '') + '"></i>').join('');
+    const kini = new Date(), hari = (kini.getDay() + 6) % 7;
+    el('br-minggu').innerHTML = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map((n, i) => {
+        const t = tanggalLokal(new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() - hari + i));
+        const ada = data.some(r => r.tanggal === t);
+        return '<span class="' + (ada ? 'on' : '') + (i === hari ? ' kini' : '') + '"><i>' + (ada ? '✓' : '') + '</i>' + n + '</span>';
+    }).join('');
+    el('br-lain').innerHTML = data.slice(1, 4).map(r => '<div class="br-baris"><b>' + esc(r.jenis + ' · ' + teksRentangAyat(r)) + '</b><small>' + esc(formatTanggal(r.tanggal) + (r.predikat ? ' · ' + r.predikat : '')) + '</small></div>').join('');
 }
 
 /* POSISI TERAKHIR */
@@ -994,6 +1018,7 @@ async function muatBeranda() {
 
         // Posisi hafalan
         tampilPosisi(rows);
+        tampilRingkasan(rows);
 
         // Notifikasi
         const [notifSetoran,notifPengumuman] =

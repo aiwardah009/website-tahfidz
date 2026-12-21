@@ -237,3 +237,29 @@ canvas{max-width:100%}
 .lg-cap{color:#fff!important}
 .pf-grid-2>*,.pf-main>*{min-width:0;max-width:100%}
 .pf-sec{overflow:hidden}
+
+/* PIN */
+body.pin{background:linear-gradient(#0B5A5E,#7FB0B0 55%,#D2E6E5);min-height:100vh}
+.pn{max-width:320px;margin:auto;padding:40px 20px;text-align:center;color:#fff}
+.pn img{border-radius:50%;background:#fff}.pn h1{font-size:22px;margin:14px 0 4px}
+.pn-dot{display:flex;justify-content:center;gap:12px;margin:18px}
+.pn-dot i{width:13px;height:13px;border-radius:50%;border:2px solid #fff}.pn-dot i.on{background:#fff}
+.pn-dot.goyang{animation:goyang .4s}
+@keyframes goyang{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.pn-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;justify-items:center}
+.pn-pad button{width:68px;height:68px;border-radius:50%;border:1px solid var(--kaca-tepi);background:var(--kaca);color:var(--d);font:700 22px var(--serif)}
+.pn-link{display:block;margin:18px auto 0;background:none;border:0;color:var(--d);font-weight:700}.pn-link[hidden]{display:none}
+/* loading login */
+.putar{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:putar .7s linear infinite}
+@keyframes putar{to{transform:rotate(1turn)}}
+/* beranda santri */
+.br{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:18px}
+.br small,.br b,.br span{display:block}.br>div:nth-child(2){flex:1}
+.br-ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--gd) calc(var(--n,0)*1%),#fff 0);display:grid;place-items:center;text-align:center}
+.br-ring>div{width:68px;height:68px;border-radius:50%;background:#E6F1F1;display:grid;place-content:center}.br-ring b{font-size:22px}.br-ring small{font-size:9px}
+.br-peta{width:100%}#br-juz{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:6px}
+#br-juz i{aspect-ratio:1;border-radius:50%;background:#fff}#br-juz i.on{background:var(--gd)}
+.br-minggu{display:flex;justify-content:space-between;margin:10px 0 14px;font-size:11px;text-align:center}
+.br-minggu i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;margin-bottom:4px;font-style:normal}
+.br-minggu .on i{background:var(--p);color:#fff}.br-minggu .kini i{border:2px solid var(--gd)}
+.br-baris{border-left:3px solid var(--gd);padding:4px 10px;margin-bottom:8px}.br-baris small{display:block}

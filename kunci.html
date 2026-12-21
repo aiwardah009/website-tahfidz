@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SITAS">
@@ -15,26 +15,17 @@
 <link rel="stylesheet" href="css_frontend.css">
 <link rel="stylesheet" href="tema-kaca.css">
 </head>
-<body class="no-nav">
-<div class="login-hero" data-sky>
-  <div class="login-in">
-    <img class="login-logo-img" src="icon-512.png" alt="SITAS - LTQ Darussalam">
-    <h1 class="sr-only">SITAS</h1>
-    <p>Aplikasi terkunci</p>
-  </div>
-</div>
-<div class="login-card">
-  <h2>Masukkan PIN</h2>
-  <p class="sub" id="info">Masukkan PIN untuk membuka aplikasi</p>
+<body class="no-nav pin">
+<main class="pn">
+  <img src="icon-512.png" alt="SITAS" width="72" height="72">
+  <h1>Masukkan PIN</h1>
+  <p>Aplikasi terkunci</p>
+  <div id="titik" class="pn-dot" aria-live="polite"></div>
   <p class="error" id="pesan-error" role="alert"></p>
-  <form id="form-pin" class="stack" style="gap:16px">
-    <label for="pin">PIN
-      <span class="fld"><input type="password" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="4-6 angka" required></span>
-    </label>
-    <button type="submit" class="btn">Buka</button>
-    <button type="button" class="btn sec" id="btn-password">Masuk dengan password</button>
-  </form>
-</div>
+  <div id="pad" class="pn-pad"></div>
+  <button type="button" id="btn-ok" class="pn-link" hidden>Buka</button>
+  <button type="button" id="btn-password" class="pn-link">Masuk dengan password</button>
+</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
@@ -49,16 +40,41 @@ function tujuan() {
     return /^[A-Za-z0-9_-]+\.html(\?[^#]*)?$/.test(next) ? next : 'dashboard-' + sesi.role.toLowerCase() + '.html';
 }
 
-document.getElementById('form-pin').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    const err = document.getElementById('pesan-error');
-    const hasil = await cekPin(sesi, document.getElementById('pin').value);
-    if (hasil.ok) { window.location.replace(tujuan()); return; }
-    if (hasil.terkunci) { window.location.replace('index.html'); return; }
-    err.textContent = 'PIN salah. Sisa percobaan: ' + hasil.sisa + '.';
+const panjang = (sesi && bacaPin(sesi) || {}).panjang;
+let pin = '', sibuk = false;
+const err = document.getElementById('pesan-error'), titik = document.getElementById('titik'), ok = document.getElementById('btn-ok');
+function gambar() {
+    titik.innerHTML = Array.from({length: panjang || 6}, (_, i) => '<i class="' + (i < pin.length ? 'on' : '') + '"></i>').join('');
+    ok.hidden = !!panjang || pin.length < 4;
+}
+async function periksa() {
+    sibuk = true;
+    const h = await cekPin(sesi, pin);
+    if (h.ok) { err.style.display = 'none'; window.location.replace(tujuan()); return; }
+    if (h.terkunci) { alert('PIN salah 5 kali. Silakan login ulang dengan password.'); window.location.replace('index.html'); return; }
+    err.textContent = 'PIN salah. Sisa percobaan: ' + h.sisa + '.';
     err.style.display = 'block';
-    this.reset();
+    titik.classList.remove('goyang'); void titik.offsetWidth; titik.classList.add('goyang');
+    pin = ''; sibuk = false; gambar();
+}
+function tekan(k) {
+    if (sibuk) return;
+    if (k === '<') pin = pin.slice(0, -1);
+    else if (pin.length < (panjang || 6)) pin += k;
+    gambar();
+    if (pin.length === (panjang || 6)) periksa();
+}
+['1','2','3','4','5','6','7','8','9','','0','<'].forEach(k => {
+    const b = document.createElement(k ? 'button' : 'span');
+    if (k) { b.type = 'button'; b.textContent = k === '<' ? '‹' : k; if (k === '<') b.setAttribute('aria-label', 'Hapus'); b.onclick = () => tekan(k); }
+    document.getElementById('pad').appendChild(b);
 });
+document.addEventListener('keydown', e => {
+    if (/^\d$/.test(e.key)) tekan(e.key);
+    else if (e.key === 'Backspace') tekan('<');
+});
+ok.onclick = () => { if (!sibuk) periksa(); };
+gambar();
 
 document.getElementById('btn-password').addEventListener('click', async function () {
     try { await logout(); } catch (e) { bersihkanSesiLokal(); window.location.replace('index.html'); }
